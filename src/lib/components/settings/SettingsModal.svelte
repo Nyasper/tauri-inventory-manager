@@ -1,7 +1,7 @@
 <script lang="ts">
   import { backupService } from "#lib/services/backup.service.js";
   import Modal from "#lib/components/ui/Modal.svelte";
-  import Input from "#lib/components/ui/Input.svelte";
+  import NumericInput from "#lib/components/ui/NumericInput.svelte";
   import Select from "#lib/components/ui/Select.svelte";
   import type { SelectOption } from "#lib/components/ui/select-option.js";
   import Button from "#lib/components/ui/Button.svelte";
@@ -22,28 +22,29 @@
   import { accentService, ACCENTS } from "#lib/services/accent.service.svelte.js";
   import { CATEGORY_COLORS, newCategoryDraft, type CategoryDraft } from "#lib/category-draft.js";
 
-  let lowThresholdInput: string = $derived(String(settingsService.settings.stock_low_threshold));
-  let mediumThresholdInput: string = $derived(
-    String(settingsService.settings.stock_medium_threshold),
-  );
-  let defaultViewInput: string = $derived(settingsService.settings.default_view);
-  let pageSizeInput: string = $derived(String(settingsService.settings.movements_page_size));
+  let lowThreshold = $state<number | null>(settingsService.settings.stock_low_threshold);
+  let mediumThreshold = $state<number | null>(settingsService.settings.stock_medium_threshold);
+  let defaultViewInput = $state(settingsService.settings.default_view);
+  let pageSizeInput = $state(String(settingsService.settings.movements_page_size));
   let editingCategory = $state<CategoryDraft | null>(null);
   let busy = $state(false);
 
   const appVersion = getAppVersion();
 
   const dirty = $derived(
-    Number(lowThresholdInput) !== settingsService.settings.stock_low_threshold ||
-      Number(mediumThresholdInput) !== settingsService.settings.stock_medium_threshold ||
+    lowThreshold !== settingsService.settings.stock_low_threshold ||
+      mediumThreshold !== settingsService.settings.stock_medium_threshold ||
       editingCategory !== null,
   );
 
   const thresholdsValid = $derived(
-    Number.isFinite(Number(lowThresholdInput)) &&
-      Number.isFinite(Number(mediumThresholdInput)) &&
-      Number(lowThresholdInput) >= 0 &&
-      Number(lowThresholdInput) < Number(mediumThresholdInput),
+    lowThreshold !== null &&
+      mediumThreshold !== null &&
+      Number.isFinite(lowThreshold) &&
+      Number.isFinite(mediumThreshold) &&
+      lowThreshold >= 0 &&
+      lowThreshold < mediumThreshold &&
+      mediumThreshold <= 1_000_000_000,
   );
 
   const viewOptions: SelectOption[] = [
@@ -64,6 +65,13 @@
     ACCENTS.find((a) => a.id === accentService.accent)?.label ?? "",
   );
 
+  function syncSettingsInputs() {
+    lowThreshold = settingsService.settings.stock_low_threshold;
+    mediumThreshold = settingsService.settings.stock_medium_threshold;
+    defaultViewInput = settingsService.settings.default_view;
+    pageSizeInput = String(settingsService.settings.movements_page_size);
+  }
+
   async function saveDefaultView(event: Event) {
     const view = (event.currentTarget as HTMLSelectElement).value as DefaultView;
     try {
@@ -71,6 +79,7 @@
     } catch (e) {
       feedbackService.error(errorMessage(e));
       await settingsService.load().catch(() => {});
+      syncSettingsInputs();
     }
   }
 
@@ -81,16 +90,20 @@
     } catch (e) {
       feedbackService.error(errorMessage(e));
       await settingsService.load().catch(() => {});
+      syncSettingsInputs();
     }
   }
 
   async function saveThresholds() {
-    if (!thresholdsValid) return;
+    if (lowThreshold === null || mediumThreshold === null || !thresholdsValid) return;
+    const low = lowThreshold;
+    const medium = mediumThreshold;
     try {
-      await settingsService.saveThresholds(Number(lowThresholdInput), Number(mediumThresholdInput));
+      await settingsService.saveThresholds(low, medium);
     } catch (e) {
       feedbackService.error(errorMessage(e));
       await settingsService.load().catch(() => {});
+      syncSettingsInputs();
     }
   }
 
@@ -161,6 +174,7 @@
         productsService.load(),
         movementsService.load(),
       ]);
+      syncSettingsInputs();
       feedbackService.success("Base de datos restaurada correctamente.");
     } catch (e) {
       feedbackService.error(errorMessage(e));
@@ -186,10 +200,20 @@
       </p>
       <div class="thresholds">
         <div>
-          <Input label="Límite bajo global" type="number" bind:value={lowThresholdInput} />
+          <NumericInput
+            label="Límite bajo global"
+            bind:value={lowThreshold}
+            min={0}
+            max={1_000_000_000}
+          />
         </div>
         <div>
-          <Input label="Límite medio global" type="number" bind:value={mediumThresholdInput} />
+          <NumericInput
+            label="Límite medio global"
+            bind:value={mediumThreshold}
+            min={0}
+            max={1_000_000_000}
+          />
         </div>
       </div>
       <div class="section-action">
@@ -199,7 +223,7 @@
       </div>
       {#if !thresholdsValid}
         <p class="validation" role="status">
-          Los límites globales deben cumplir: 0 ≤ bajo &lt; medio.
+          Los límites globales deben cumplir: 0 ≤ bajo &lt; medio ≤ 1.000.000.000.
         </p>
       {/if}
     </section>

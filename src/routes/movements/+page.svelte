@@ -10,6 +10,7 @@
   import DataTable from "#lib/components/ui/DataTable.svelte";
   import CancelMovementModal from "#lib/components/movements/CancelMovementModal.svelte";
   import DeleteMovementsModal from "#lib/components/movements/DeleteMovementsModal.svelte";
+  import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import Select from "#lib/components/ui/Select.svelte";
   import MovementFormModal from "#lib/components/movements/MovementFormModal.svelte";
@@ -45,6 +46,16 @@
   let fromDate = $state("");
   let toDate = $state("");
   let statusFilter = $state("all");
+
+  function setProductFilter(value: string) {
+    productFilter = value;
+    const url = new URL(page.url.href);
+    if (value) url.searchParams.set("product", value);
+    else url.searchParams.delete("product");
+    if (url.href !== page.url.href) {
+      void goto(url, { replace: true, shallow: true });
+    }
+  }
 
   const productOptions = $derived(
     productsService.items.map((p) => ({ value: String(p.id), label: p.name })),
@@ -201,7 +212,8 @@
     <div>
       <Select
         label="Producto"
-        bind:value={productFilter}
+        value={productFilter}
+        onchange={(e) => setProductFilter((e.currentTarget as HTMLSelectElement).value)}
         options={[{ value: "", label: "Todos" }, ...productOptions]}
       />
     </div>

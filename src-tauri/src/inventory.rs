@@ -366,13 +366,39 @@ async fn sanitize_database_state(db: &Db) -> Result<(), sqlx::Error> {
                 .await?;
             ab_id
         } else {
-            sqlx::query(
-                "INSERT INTO presentations(product_id, name, name_key, factor, archived) VALUES(?, 'Unidad', 'unidad', 1.0, 0)",
-            )
-            .bind(pid)
-            .execute(&mut *tx)
-            .await?
-            .last_insert_rowid()
+            // Puede existir una presentación llamada «Unidad» con otro factor
+            // (por ejemplo, tras editar una base a mano). El nombre debe ser
+            // único por producto, así que se busca un sufijo libre en vez de
+            // provocar un error de unicidad que impediría abrir la base.
+            let mut suffix = 1u32;
+            loop {
+                let name = if suffix == 1 {
+                    "Unidad".to_string()
+                } else {
+                    format!("Unidad {suffix}")
+                };
+                let key = name.to_lowercase();
+                let exists: i64 = sqlx::query_scalar(
+                    "SELECT EXISTS(SELECT 1 FROM presentations WHERE product_id = ? AND name_key = ?)",
+                )
+                .bind(pid)
+                .bind(&key)
+                .fetch_one(&mut *tx)
+                .await?;
+                if exists == 0 {
+                    let inserted = sqlx::query(
+                        "INSERT INTO presentations(product_id, name, name_key, factor, archived) VALUES(?, ?, ?, 1.0, 0)",
+                    )
+                    .bind(pid)
+                    .bind(&name)
+                    .bind(&key)
+                    .execute(&mut *tx)
+                    .await?
+                    .last_insert_rowid();
+                    break inserted;
+                }
+                suffix += 1;
+            }
         };
 
         sqlx::query("UPDATE products SET base_presentation_id = ? WHERE id = ?")
@@ -512,7 +538,8 @@ async fn save_product_db(db: &Db, input: ProductInput) -> Result<i64, CommandErr
         0
     };
     if let (Some(low), Some(med)) = (input.stock_low_threshold, input.stock_medium_threshold) {
-        if low < 0.0 || low >= med || med > 1_000_000_000.0 {
+        if !low.is_finite() || !med.is_finite() || low < 0.0 || low >= med || med > 1_000_000_000.0
+        {
             return Err(CommandError::new(
                 "invalid_thresholds",
                 "Los límites de stock deben cumplir: 0 ≤ bajo < medio ≤ 1.000.000.000.",
@@ -3983,6 +4010,51 @@ mod tests {
 
             db.close().await;
             let _ = std::fs::remove_dir_all(&dir);
+        });
+    }
+
+    #[test]
+    fn startup_repairs_missing_base_when_unidad_name_is_taken() {
+        tauri::async_runtime::block_on(async {
+            let db = connect(Path::new(":memory:")).await.unwrap();
+            let (product_id, _) = fixture(&db, "Aceite").await;
+            // La única presentación se archiva y deja de ser factor 1, de modo
+            // que el saneamiento debe crear una base nueva sin chocar con el
+            // nombre «Unidad» ya ocupado por esta fila.
+            sqlx::query(
+                "UPDATE presentations SET factor = 10.0, archived = 1 WHERE product_id = ?",
+            )
+            .bind(product_id)
+            .execute(&db)
+            .await
+            .unwrap();
+
+            sanitize_database_state(&db).await.unwrap();
+
+            let row = sqlx::query(
+                "SELECT p.base_presentation_id, pr.name FROM products p
+                 JOIN presentations pr ON pr.id = p.base_presentation_id
+                 WHERE p.id = ? AND pr.factor = 1 AND pr.archived = 0",
+            )
+            .bind(product_id)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+            let base_id: i64 = row.get(0);
+            let base_name: String = row.get(1);
+            assert!(base_id > 0);
+            assert_eq!(base_name, "Unidad 2");
+
+            let active_bases: i64 = sqlx::query_scalar(
+                "SELECT count(*) FROM presentations WHERE product_id = ? AND factor = 1 AND archived = 0",
+            )
+            .bind(product_id)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+            assert_eq!(active_bases, 1);
+
+            db.close().await;
         });
     }
 

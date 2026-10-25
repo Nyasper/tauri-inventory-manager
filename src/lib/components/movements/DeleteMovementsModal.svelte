@@ -1,6 +1,7 @@
 <script lang="ts">
   import Modal from "#lib/components/ui/Modal.svelte";
   import Input from "#lib/components/ui/Input.svelte";
+  import NumericInput from "#lib/components/ui/NumericInput.svelte";
   import Select from "#lib/components/ui/Select.svelte";
   import type { SelectOption } from "#lib/components/ui/select-option.js";
   import Button from "#lib/components/ui/Button.svelte";
@@ -17,7 +18,7 @@
   import { formatDay } from "#lib/utils/format.js";
 
   let mode = $state<MovementDeleteMode>("recent");
-  let countInput = $state("1");
+  let count = $state<number | null>(1);
   let from = $state("");
   let to = $state("");
   let password = $state("");
@@ -35,20 +36,19 @@
     { value: "range", label: "Entre dos fechas" },
   ];
 
-  const count = $derived(Number(countInput));
   const needsCount = $derived(mode === "recent" || mode === "oldest");
   const needsFrom = $derived(mode === "from" || mode === "range");
   const needsTo = $derived(mode === "until" || mode === "range");
 
   const filter = $derived<MovementDeleteFilter>({
     mode,
-    count: needsCount ? count : undefined,
+    count: needsCount && count !== null ? count : undefined,
     from: needsFrom && from ? from : undefined,
     to: needsTo && to ? to : undefined,
   });
 
   const filterError = $derived.by(() => {
-    if (needsCount && !(Number.isInteger(count) && count >= 1)) {
+    if (needsCount && (count === null || !Number.isInteger(count) || count < 1)) {
       return "Indica una cantidad entera mayor o igual a 1.";
     }
     if (needsFrom && !from) return "Indica la fecha de inicio.";
@@ -60,7 +60,7 @@
   });
 
   const dirty = $derived(
-    password !== "" || mode !== "recent" || Number(countInput) !== 1 || from !== "" || to !== "",
+    password !== "" || mode !== "recent" || count !== 1 || from !== "" || to !== "",
   );
 
   const canDelete = $derived(
@@ -170,7 +170,7 @@
   <div class="grid">
     <Select label="Qué borrar" bind:value={mode} options={modeOptions} />
     {#if needsCount}
-      <Input label="Cantidad" type="number" bind:value={countInput} />
+      <NumericInput label="Cantidad" bind:value={count} integer min={1} />
     {/if}
   </div>
   {#if needsFrom || needsTo}

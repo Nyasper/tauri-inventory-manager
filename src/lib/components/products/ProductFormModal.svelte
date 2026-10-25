@@ -16,6 +16,7 @@
   import { modalService } from "#lib/services/modal.service.svelte.js";
   import Modal from "#lib/components/ui/Modal.svelte";
   import Input from "#lib/components/ui/Input.svelte";
+  import NumericInput from "#lib/components/ui/NumericInput.svelte";
   import NumberStepper from "#lib/components/ui/NumberStepper.svelte";
   import Textarea from "#lib/components/ui/Textarea.svelte";
   import SearchableSelect from "#lib/components/ui/SearchableSelect.svelte";
@@ -49,15 +50,11 @@
   const hasCustomThresholds =
     initialProduct?.stock_low_threshold != null && initialProduct?.stock_medium_threshold != null;
   let useCustomThresholds = $state(hasCustomThresholds);
-  let customLowThreshold = $state(
-    initialProduct?.stock_low_threshold != null
-      ? String(initialProduct.stock_low_threshold)
-      : String(settingsService.settings.stock_low_threshold),
+  let customLowThreshold = $state<number | null>(
+    initialProduct?.stock_low_threshold ?? settingsService.settings.stock_low_threshold,
   );
-  let customMediumThreshold = $state(
-    initialProduct?.stock_medium_threshold != null
-      ? String(initialProduct.stock_medium_threshold)
-      : String(settingsService.settings.stock_medium_threshold),
+  let customMediumThreshold = $state<number | null>(
+    initialProduct?.stock_medium_threshold ?? settingsService.settings.stock_medium_threshold,
   );
   let ignoreStockAlerts = $state(Boolean(initialProduct?.ignore_stock_alerts));
   let saving = $state(false);
@@ -75,7 +72,7 @@
 
   // Limpiar proveedor por defecto si ya no existe entre los proveedores activos cargados
   $effect(() => {
-    if (!suppliersService.loading && defaultSupplierId) {
+    if (!suppliersService.loading && !suppliersService.error && defaultSupplierId) {
       const exists = suppliersService.items.some((s) => String(s.id) === defaultSupplierId);
       if (!exists) {
         defaultSupplierId = "";
@@ -154,9 +151,11 @@
       return "Debe haber exactamente una presentación base con factor 1.";
     }
     if (useCustomThresholds) {
-      const lowNum = Number(customLowThreshold);
-      const medNum = Number(customMediumThreshold);
+      const lowNum = customLowThreshold;
+      const medNum = customMediumThreshold;
       if (
+        lowNum === null ||
+        medNum === null ||
         !Number.isFinite(lowNum) ||
         !Number.isFinite(medNum) ||
         lowNum < 0 ||
@@ -189,8 +188,8 @@
       description: description.trim() || null,
       category_id: categoryId ? Number(categoryId) : null,
       default_supplier_id: defaultSupplierId ? Number(defaultSupplierId) : null,
-      stock_low_threshold: useCustomThresholds ? Number(customLowThreshold) : null,
-      stock_medium_threshold: useCustomThresholds ? Number(customMediumThreshold) : null,
+      stock_low_threshold: useCustomThresholds ? customLowThreshold : null,
+      stock_medium_threshold: useCustomThresholds ? customMediumThreshold : null,
       ignore_stock_alerts: ignoreStockAlerts,
       presentations: presentations.map(({ id, name: presentationName, factor }) => ({
         id,
@@ -276,19 +275,21 @@
       {#if useCustomThresholds}
         <div class="grid thresholds-grid">
           <div>
-            <Input
+            <NumericInput
               label="Límite bajo"
-              type="number"
               bind:value={customLowThreshold}
+              min={0}
+              max={1_000_000_000}
               placeholder={`Por defecto global: ${settingsService.settings.stock_low_threshold}`}
               disabled={loading}
             />
           </div>
           <div>
-            <Input
+            <NumericInput
               label="Límite medio"
-              type="number"
               bind:value={customMediumThreshold}
+              min={0}
+              max={1_000_000_000}
               placeholder={`Por defecto global: ${settingsService.settings.stock_medium_threshold}`}
               disabled={loading}
             />

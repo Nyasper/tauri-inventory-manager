@@ -9,11 +9,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - The movement quantity field now accepts whole numbers by default. Decimal quantities remain available only when the product already works with fractions (fractional stock, presentation factor or available units), preserving the ability to withdraw an exact fractional remainder.
+- Stock threshold fields and the batch-deletion count now parse their text explicitly instead of relying on `Number()` and `type="number"`, so values such as `1.000` are rejected with an explanation and an empty threshold can no longer be saved silently as `0`.
+- Global stock threshold validation now matches the backend (`0 ≤ low < medium ≤ 1.000.000.000`), and the settings inputs keep their own draft state instead of writing through `$derived` values.
+- The product and movement filters backed by URL parameters now use regular state that stays in sync with the address bar, so clearing a filter updates the URL instead of reappearing after a reload.
 
 ### Fixed
 
 - Normalized the movement quantity and presentation factor inputs on blur so the displayed text always matches the stored value, and explicitly rejected thousands separators such as `1.000` in whole-number mode with an explanatory message instead of silently storing `1`.
 - Typed values below the minimum or without valid decimals are now rejected instead of being saved as-is.
+- A product's default supplier is no longer cleared when the supplier list fails to load.
+- Startup sanitization now picks a free presentation name instead of preventing the database from opening when an archived presentation is already named `Unidad` with a different factor, and product threshold validation rejects non-finite values.
 
 ## [2.0.0] - 2026-10-20
 

@@ -38,6 +38,16 @@
   const targetId = $derived(page.url.searchParams.get("id"));
   let categoryFilter = $state("");
 
+  function setStockFilter(value: string) {
+    stockFilter = value;
+    const url = new URL(page.url.href);
+    if (value) url.searchParams.set("stock", value);
+    else url.searchParams.delete("stock");
+    if (url.href !== page.url.href) {
+      void goto(url, { replace: true, shallow: true });
+    }
+  }
+
   $effect(() => {
     if (categoryFilter === "" || categoryFilter === "none") return;
     const exists = categoriesService.items.some(
@@ -189,7 +199,7 @@
     ><input
       type="checkbox"
       checked={stockFilter === "low"}
-      onchange={(e) => (stockFilter = e.currentTarget.checked ? "low" : "")}
+      onchange={(e) => setStockFilter(e.currentTarget.checked ? "low" : "")}
     /> Stock bajo / agotado</label
   >
   {#if targetId}<Button variant="secondary" onclick={() => goto("/products")}>Ver todos</Button
