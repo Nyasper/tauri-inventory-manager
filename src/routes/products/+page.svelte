@@ -13,6 +13,7 @@
   import { modalService } from "#lib/services/modal.service.svelte.js";
   import { createAppTable, createAppColumnHelper } from "#lib/components/ui/table.js";
   import { ArchivedList } from "#lib/utils/archived.svelte.js";
+  import { appDataService } from "#lib/services/app-data.service.svelte.js";
   import DataTable from "#lib/components/ui/DataTable.svelte";
   import ProductFormModal from "#lib/components/products/ProductFormModal.svelte";
   import DeleteRecordModal from "#lib/components/ui/DeleteRecordModal.svelte";
@@ -35,6 +36,12 @@
   const sourceItems = $derived(
     archivedList.showingArchived ? archivedList.items : productsService.items,
   );
+  const activeError = $derived(
+    archivedList.showingArchived ? archivedList.error : productsService.error,
+  );
+  const activeLoading = $derived(
+    archivedList.showingArchived ? archivedList.loading : productsService.loading,
+  );
   let stockFilter = $derived(page.url.searchParams.get("stock") ?? "");
   const targetId = $derived(page.url.searchParams.get("id"));
   let categoryFilter = $state("");
@@ -52,11 +59,26 @@
     }
   }
 
+  function clearTarget() {
+    const url = new URL(page.url.href);
+    url.searchParams.delete("id");
+    void goto(url, { replace: true, shallow: true }).catch(() => {});
+  }
+
   // La lista de archivados refleja la URL; el efecto vive en la página, no en
   // `ArchivedList`, para que la clase pueda instanciarse fuera de un componente.
   $effect(() => {
     const active = page.url.searchParams.get("archived") === "1";
     untrack(() => archivedList.applyUrlState(active));
+  });
+
+  // Recarga la lista archivada si se restauró un respaldo con la vista abierta.
+  let archivedDataVersion = untrack(() => appDataService.version);
+  $effect(() => {
+    const version = appDataService.version;
+    if (version === archivedDataVersion) return;
+    archivedDataVersion = version;
+    archivedList.refreshIfActive();
   });
 
   $effect(() => {
@@ -213,8 +235,7 @@
       onchange={(e) => setStockFilter(e.currentTarget.checked ? "low" : "")}
     /> Stock bajo / agotado</label
   >
-  {#if targetId}<Button variant="secondary" onclick={() => goto("/products")}>Ver todos</Button
-    >{/if}
+  {#if targetId}<Button variant="secondary" onclick={clearTarget}>Ver todos</Button>{/if}
   <div class="search">
     <Search size={16} />
     <input
@@ -236,15 +257,13 @@
 </div>
 
 <div class="products">
-  {#if productsService.error || archivedList.error}<p class="error" role="alert">
-      {productsService.error || archivedList.error}
-    </p>
+  {#if activeError}<p class="error" role="alert">{activeError}</p>
     <Button
       onclick={() =>
         archivedList.showingArchived ? archivedList.reload() : productsService.load()}
       >Reintentar</Button
     >
-  {:else if productsService.loading || archivedList.loading}<p role="status">Cargando productos…</p>
+  {:else if activeLoading}<p role="status">Cargando productos…</p>
   {:else if sourceItems.length === 0}
     {#if archivedList.showingArchived}
       <EmptyState

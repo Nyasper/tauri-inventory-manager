@@ -30,6 +30,15 @@
 
   const supplierOptions = $derived([
     { value: "", label: "— Sin proveedor —" },
+    // Conserva visible el proveedor actual aunque ya no esté activo.
+    ...(supplierId !== null && !suppliersService.items.some((s) => s.id === supplierId)
+      ? [
+          {
+            value: String(supplierId),
+            label: `${supplierName ?? "Proveedor"} (no disponible)`,
+          },
+        ]
+      : []),
     ...suppliersService.items.map((s) => ({ value: String(s.id), label: s.name })),
   ]);
 
@@ -94,7 +103,10 @@
 
   function openEditSupplierModal() {
     modalService.close();
-    modalService.open(EditMovementSupplierModal, { movement });
+    // La prop original puede estar desactualizada tras editar en línea.
+    modalService.open(EditMovementSupplierModal, {
+      movement: { ...movement, supplier_id: supplierId, supplier_name: supplierName },
+    });
   }
 </script>
 

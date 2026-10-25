@@ -147,7 +147,7 @@
       {:else}
         <div class="rows">
           {#each lowStockPreview as product (product.id)}
-            <button class="row" type="button" onclick={() => goto("/products")}>
+            <button class="row" type="button" onclick={() => goto(`/products?id=${product.id}`)}>
               <span class="row-icon" title={product.category_name ?? "Sin categoría"}>
                 <CategoryIcon
                   icon={product.category_icon}

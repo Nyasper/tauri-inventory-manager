@@ -8,6 +8,7 @@
   import { modalService } from "#lib/services/modal.service.svelte.js";
   import { createAppTable, createAppColumnHelper } from "#lib/components/ui/table.js";
   import { ArchivedList } from "#lib/utils/archived.svelte.js";
+  import { appDataService } from "#lib/services/app-data.service.svelte.js";
   import DataTable from "#lib/components/ui/DataTable.svelte";
   import SupplierFormModal from "#lib/components/suppliers/SupplierFormModal.svelte";
   import MovementFormModal from "#lib/components/movements/MovementFormModal.svelte";
@@ -24,11 +25,32 @@
       (supplier) => !targetId || supplier.id === Number(targetId),
     ),
   );
+  const activeError = $derived(
+    archivedList.showingArchived ? archivedList.error : suppliersService.error,
+  );
+  const activeLoading = $derived(
+    archivedList.showingArchived ? archivedList.loading : suppliersService.loading,
+  );
 
   $effect(() => {
     const active = page.url.searchParams.get("archived") === "1";
     untrack(() => archivedList.applyUrlState(active));
   });
+
+  // Recarga la lista archivada si se restauró un respaldo con la vista abierta.
+  let archivedDataVersion = untrack(() => appDataService.version);
+  $effect(() => {
+    const version = appDataService.version;
+    if (version === archivedDataVersion) return;
+    archivedDataVersion = version;
+    archivedList.refreshIfActive();
+  });
+
+  function clearTarget() {
+    const url = new URL(page.url.href);
+    url.searchParams.delete("id");
+    void goto(url, { replace: true, shallow: true }).catch(() => {});
+  }
 
   async function restore(supplier: Supplier) {
     await suppliersService.restore(supplier.id);
@@ -90,23 +112,18 @@
 </script>
 
 <div class="toolbar">
-  {#if targetId}<Button variant="secondary" onclick={() => goto("/suppliers")}>Ver todos</Button
-    >{/if}
+  {#if targetId}<Button variant="secondary" onclick={clearTarget}>Ver todos</Button>{/if}
   <label><input type="checkbox" bind:checked={archivedList.showingArchived} /> Archivados</label>
   <div class="spacer"></div>
   <Button icon={Plus} onclick={openNew}>Nuevo proveedor</Button>
 </div>
 
-{#if suppliersService.error || archivedList.error}<p role="alert" class="error">
-    {suppliersService.error || archivedList.error}
-  </p>
+{#if activeError}<p role="alert" class="error">{activeError}</p>
   <Button
     onclick={() => (archivedList.showingArchived ? archivedList.reload() : suppliersService.load())}
     >Reintentar</Button
   >
-{:else if suppliersService.loading || archivedList.loading}<p role="status">
-    Cargando proveedores…
-  </p>
+{:else if activeLoading}<p role="status">Cargando proveedores…</p>
 {:else if visibleSuppliers.length === 0}
   {#if archivedList.showingArchived}
     <EmptyState

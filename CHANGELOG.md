@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- The "Ver todos" button on the products and suppliers lists now only clears the `id` parameter, preserving the rest of the URL (search, category, stock and archived filters) instead of navigating to a bare route.
+- A movement whose assigned supplier is no longer active keeps it visible in the detail view's supplier selector, labelled with "(no disponible)", so opening the editor no longer implies the supplier would be removed.
+
+### Fixed
+
+- Quantity and numeric steppers no longer use `type="number"`, which silently discarded decimal commas and saved `0`; the field now keeps the typed text and validates it explicitly.
+- The maximum units offered for a presentation is now rounded down, so the allowed quantity can never exceed the product's real stock.
+- Batch movement deletion accepts a start and end date on the same day again; only a start date after the end date is rejected.
+- The header no longer advertises a phantom forward action while the Tauri webview exposes no forward history.
+- Restoring a backup now invalidates the global data version, so open archived lists in the products and suppliers pages reload instead of showing pre-restore rows.
+- The products and suppliers lists now report the error and loading state of the view actually on screen, so a failure in the archived list no longer leaves a stale banner in the active list and vice versa.
+- The movements page returns to the first page when the total count drops to zero, instead of staying on an empty page after deleting every matching movement.
+- Clicking a low-stock product on the dashboard now opens the products page with that product selected instead of the unfiltered list.
+- Redirecting to the configured default view now replaces the history entry, so the back button no longer returns to the root URL and immediately redirects again.
+- Editing a movement's supplier inline now passes the current local supplier to the editor, preventing a stale `movement` prop from reverting the selection.
+
 ## [2.0.1] - 2026-10-24
 
 ### Changed

@@ -19,6 +19,7 @@
   import { feedbackService } from "#lib/services/feedback.service.svelte.js";
   import { errorMessage } from "#lib/utils/errors.js";
   import { modalService } from "#lib/services/modal.service.svelte.js";
+  import { appDataService } from "#lib/services/app-data.service.svelte.js";
   import type { DefaultView } from "#lib/types.js";
   import { accentService, ACCENTS } from "#lib/services/accent.service.svelte.js";
   import { CATEGORY_COLORS, newCategoryDraft, type CategoryDraft } from "#lib/category-draft.js";
@@ -218,6 +219,7 @@
         movementsService.load(),
       ]);
       syncSettingsInputs();
+      appDataService.notifyChanged();
       feedbackService.success("Base de datos restaurada correctamente.");
     } catch (e) {
       feedbackService.error(errorMessage(e));

@@ -53,8 +53,8 @@
     }
     if (needsFrom && !from) return "Indica la fecha de inicio.";
     if (needsTo && !to) return "Indica la fecha límite.";
-    if (mode === "range" && from && to && from >= to) {
-      return "La fecha inicial debe ser anterior a la final.";
+    if (mode === "range" && from && to && from > to) {
+      return "La fecha inicial no puede ser posterior a la final.";
     }
     return "";
   });

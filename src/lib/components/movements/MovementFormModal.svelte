@@ -46,7 +46,10 @@
 
   const availableUnits = $derived(
     selectedProduct && selectedPresentation && selectedPresentation.factor > 0
-      ? Math.round(((selectedProduct.stock + 1e-9) / selectedPresentation.factor) * 1e6) / 1e6
+      ? Math.max(
+          0,
+          Math.floor((selectedProduct.stock / selectedPresentation.factor + 1e-9) * 1e6) / 1e6,
+        )
       : null,
   );
   const minQuantity = $derived(

@@ -43,7 +43,9 @@
       return;
     }
     const path = VIEW_ROUTES[settingsService.settings.default_view] ?? "/";
-    if (page.url.pathname === "/" && !page.url.search && path !== "/") goto(path);
+    if (page.url.pathname === "/" && !page.url.search && path !== "/") {
+      goto(path, { replace: true });
+    }
   });
 </script>
 

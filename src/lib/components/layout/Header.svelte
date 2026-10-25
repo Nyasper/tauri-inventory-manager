@@ -29,7 +29,7 @@
       canGoForward = nav.canGoForward ?? false;
     } else {
       canGoBack = window.history.length > 1;
-      canGoForward = true;
+      canGoForward = false;
     }
   }
 

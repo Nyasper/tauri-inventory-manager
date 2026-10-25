@@ -108,7 +108,11 @@
   });
 
   $effect(() => {
-    if (movementsService.loading || movementsService.total === 0) return;
+    if (movementsService.loading) return;
+    if (movementsService.total === 0) {
+      if (currentPage !== 0) goToPage(0);
+      return;
+    }
     if (currentPage > lastPage) goToPage(lastPage);
   });
 

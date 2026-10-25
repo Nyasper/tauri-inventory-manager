@@ -37,6 +37,11 @@ export class ArchivedList<T> {
     this.#setShowingArchived(active);
   }
 
+  /** Recarga la lista solo si la vista de archivados está activa. */
+  refreshIfActive(): void {
+    if (this.#showingArchived) void this.reload();
+  }
+
   #setShowingArchived(value: boolean): void {
     if (this.#showingArchived === value) return;
     this.#showingArchived = value;

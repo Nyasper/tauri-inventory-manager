@@ -158,13 +158,10 @@
   </button>
   <input
     {id}
-    type="number"
+    type="text"
     class="step-input"
     value={text}
-    {min}
-    {max}
     {disabled}
-    step={integer ? 1 : step}
     inputmode={integer ? "numeric" : "decimal"}
     autocomplete="off"
     aria-invalid={inputError ? "true" : undefined}
