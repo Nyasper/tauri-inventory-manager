@@ -3134,10 +3134,25 @@ mod tests {
 
             // Base de origen con una transacción que todavía vive en el WAL.
             let raw_pool = connect(&raw).await.unwrap();
+            // Una transacción de lectura sobre el WAL impide que un checkpoint
+            // lo mueva o lo elimine entre las dos copias.
+            let mut holder = SqliteConnection::connect_with(
+                &SqliteConnectOptions::new().filename(&raw).read_only(true),
+            )
+            .await
+            .unwrap();
             let cafe = fixture(&raw_pool, "Café").await;
             create_movement_db(&raw_pool, movement(cafe, "in", 7.0))
                 .await
                 .unwrap();
+            let mut snapshot = holder.begin().await.unwrap();
+            let snapshot_stock: f64 = sqlx::query_scalar("SELECT stock FROM products WHERE id=?")
+                .bind(cafe.0)
+                .fetch_one(&mut *snapshot)
+                .await
+                .unwrap();
+            assert_eq!(snapshot_stock, 7.0);
+
             let raw_wal = with_suffix(&raw, "-wal");
             assert!(raw_wal.exists());
             assert!(std::fs::metadata(&raw_wal).unwrap().len() > 0);
@@ -3145,7 +3160,14 @@ mod tests {
             // Simula una copia manual del par .db + -wal.
             std::fs::copy(&raw, &picked).unwrap();
             std::fs::copy(&raw_wal, with_suffix(&picked, "-wal")).unwrap();
+            assert!(with_suffix(&picked, "-wal").exists());
+            snapshot.rollback().await.unwrap();
+            holder.close().await.unwrap();
             raw_pool.close().await;
+
+            // La validación del respaldo no debe consumir el WAL de origen.
+            validate_backup(&picked).await.unwrap();
+            assert!(with_suffix(&picked, "-wal").exists());
 
             let live_pool = connect(&live).await.unwrap();
             fixture(&live_pool, "Agua").await;
