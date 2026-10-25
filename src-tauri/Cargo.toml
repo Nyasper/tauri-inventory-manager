@@ -1,6 +1,6 @@
 [package]
 name = "tauri-inventory-manager"
-version = "2.1.0"
+version = "2.1.1"
 description = "Gestor de inventario de escritorio con Tauri, Svelte y SQLite"
 authors = ["Nyasper"]
 edition = "2021"
