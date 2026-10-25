@@ -395,6 +395,14 @@
             auditoría.
           </p>
 
+          <h3>Cantidad: enteros y fracciones</h3>
+          <p>
+            El campo <strong>Cantidad</strong> acepta solo números enteros. Los decimales se
+            habilitan únicamente cuando el producto ya opera con fracciones (stock o factor de
+            presentación con decimales), para poder retirar el remanente exacto. No se admiten
+            separadores de miles: escribe <code>1000</code>, no <code>1.000</code>.
+          </p>
+
           <h3>Previsualización Dinámica</h3>
           <p>
             El formulario muestra en tiempo real:

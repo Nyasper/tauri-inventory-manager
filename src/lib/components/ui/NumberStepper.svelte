@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Minus, Plus } from "@lucide/svelte";
+  import { parseQuantityInput, roundQuantity } from "#lib/utils/number.js";
 
   let {
     value = $bindable(1),
@@ -9,6 +10,7 @@
     label,
     disabled = false,
     showBoundaryButtons = false,
+    integer = false,
   }: {
     value?: number;
     min?: number;
@@ -17,37 +19,98 @@
     label?: string;
     disabled?: boolean;
     showBoundaryButtons?: boolean;
+    integer?: boolean;
   } = $props();
 
   const id = $props.id();
+  const errorId = `${id}-error`;
 
   const atMin = $derived(disabled || !Number.isFinite(value) || value <= min);
   const atMax = $derived(disabled || (max !== undefined && Number.isFinite(value) && value >= max));
 
+  let draft = $state<string | null>(null);
+  let inputError = $state("");
+
+  // Mientras el usuario escribe se respeta el texto tal cual; fuera del campo se
+  // muestra siempre el valor real, evitando que quede un "1.000" que vale 1.
+  const text = $derived(draft ?? formatValue(value));
+
+  function formatValue(next: number | null | undefined): string {
+    return typeof next === "number" && Number.isFinite(next) ? String(next) : "";
+  }
+
   function clamp(next: number): number {
-    const rounded = Math.round(next * 1e6) / 1e6;
+    const rounded = roundQuantity(next, integer);
     if (rounded < min) return min;
     if (max !== undefined && rounded > max) return max;
     return rounded;
+  }
+
+  function commit(next: number) {
+    value = next;
+    draft = null;
+    inputError = "";
+  }
+
+  function handleInput(event: Event) {
+    const raw = (event.currentTarget as HTMLInputElement).value;
+    draft = raw;
+
+    if (raw.trim() === "") {
+      inputError = "";
+      value = 0;
+      return;
+    }
+
+    const parsed = parseQuantityInput(raw, { integer });
+    if (parsed.value === null || parsed.error) {
+      inputError = parsed.error || "Ingresa una cantidad válida.";
+      // Mantiene el formulario inválido hasta que se corrija el texto.
+      value = 0;
+      return;
+    }
+
+    inputError = "";
+    value = parsed.value;
+  }
+
+  function handleFocus() {
+    inputError = "";
+  }
+
+  function handleBlur() {
+    if (text.trim() === "") {
+      commit(clamp(min));
+      return;
+    }
+
+    const parsed = parseQuantityInput(text, { integer });
+    if (parsed.value === null || parsed.error) {
+      inputError = parsed.error || "Ingresa una cantidad válida.";
+      value = 0;
+      return;
+    }
+
+    commit(clamp(parsed.value));
   }
 
   function adjustBy(delta: number) {
     if (disabled) return;
     const current = Number.isFinite(value) ? value : min;
     const stepDelta = typeof step === "number" ? delta * step : delta;
-    value = clamp(current + stepDelta);
+    commit(clamp(current + stepDelta));
   }
 
   function jumpToBoundary(bound: number) {
     if (disabled) return;
-    value = clamp(bound);
+    commit(clamp(bound));
   }
 </script>
 
 {#if label}
   <label class="field-label" for={id}>{label}</label>
 {/if}
-<div class={["stepper", { disabled }]}>
+<div class={["stepper", { disabled, error: Boolean(inputError) }]}>
   {#if showBoundaryButtons}
     <button
       class="bound-btn"
@@ -73,12 +136,18 @@
     {id}
     type="number"
     class="step-input"
-    bind:value
+    value={text}
     {min}
     {max}
     {disabled}
-    {step}
+    step={integer ? 1 : step}
+    inputmode={integer ? "numeric" : "decimal"}
     autocomplete="off"
+    aria-invalid={inputError ? "true" : undefined}
+    aria-describedby={inputError ? errorId : undefined}
+    oninput={handleInput}
+    onfocus={handleFocus}
+    onblur={handleBlur}
   />
   <button
     class="step-btn"
@@ -102,6 +171,9 @@
     </button>
   {/if}
 </div>
+{#if inputError}
+  <p class="stepper-error" id={errorId} role="alert">{inputError}</p>
+{/if}
 
 <style>
   .field-label {
@@ -129,6 +201,11 @@
   .stepper:focus-within {
     border-color: var(--primary);
     box-shadow: 0 0 0 3px var(--primary-soft);
+  }
+
+  .stepper.error,
+  .stepper.error:focus-within {
+    border-color: var(--danger);
   }
 
   .step-btn {
@@ -193,5 +270,11 @@
   .stepper .step-input::-webkit-inner-spin-button {
     -webkit-appearance: none;
     margin: 0;
+  }
+
+  .stepper-error {
+    margin-top: 0.375rem;
+    font-size: 0.75rem;
+    color: var(--danger);
   }
 </style>

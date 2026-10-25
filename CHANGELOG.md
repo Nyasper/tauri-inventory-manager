@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+
+- The movement quantity field now accepts whole numbers by default. Decimal quantities remain available only when the product already works with fractions (fractional stock, presentation factor or available units), preserving the ability to withdraw an exact fractional remainder.
+
+### Fixed
+
+- Normalized the movement quantity and presentation factor inputs on blur so the displayed text always matches the stored value, and explicitly rejected thousands separators such as `1.000` in whole-number mode with an explanatory message instead of silently storing `1`.
+- Typed values below the minimum or without valid decimals are now rejected instead of being saved as-is.
+
 ## [2.0.0] - 2026-10-20
 
 ### Changed

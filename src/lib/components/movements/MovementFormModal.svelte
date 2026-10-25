@@ -58,6 +58,14 @@
     movementType === "out" && availableUnits !== null ? availableUnits : undefined,
   );
   const clampedQuantity = $derived(Math.min(rawQuantity, maxQuantity ?? Infinity));
+  // Solo se admiten cantidades fraccionarias cuando el producto ya opera con fracciones.
+  const allowsFractions = $derived(
+    !selectedProduct ||
+      !selectedPresentation ||
+      !Number.isInteger(selectedProduct.stock) ||
+      !Number.isInteger(selectedPresentation.factor) ||
+      (movementType === "out" && availableUnits !== null && !Number.isInteger(availableUnits)),
+  );
 
   function setQuantity(next: number) {
     rawQuantity = Number.isFinite(next) ? Math.min(next, maxQuantity ?? Infinity) : 0;
@@ -100,6 +108,8 @@
     if (!presentationId) return "Selecciona una presentación.";
     if (!Number.isFinite(clampedQuantity) || clampedQuantity <= 0)
       return "La cantidad debe ser mayor que cero.";
+    if (!allowsFractions && !Number.isInteger(clampedQuantity))
+      return "La cantidad debe ser un número entero.";
     if (movementType === "out") {
       if (selectedProduct && selectedProduct.stock <= 0)
         return "Stock insuficiente: el producto no tiene stock disponible.";
@@ -267,6 +277,7 @@
       min={minQuantity}
       max={maxQuantity}
       step="any"
+      integer={!allowsFractions}
       showBoundaryButtons
     />
 

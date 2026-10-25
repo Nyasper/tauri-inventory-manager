@@ -305,7 +305,7 @@ Para asentar una operación, pulse **"Nuevo movimiento"** en la barra de herrami
 
 1. **Producto**: Seleccione el producto de la lista desplegable.
 2. **Presentación**: Seleccione el empaque utilizado. Cada opción muestra su factor de conversión (ej. `Bolsa x 5 (×5)`).
-3. **Cantidad**: Número de unidades o paquetes que ingresan o egresan.
+3. **Cantidad**: Número de unidades o paquetes que ingresan o egresan. Solo admite números enteros, salvo que el producto ya opere con fracciones (stock o factor de presentación con decimales), en cuyo caso se permiten hasta 6 decimales. No se admiten separadores de miles: escriba `1000`, no `1.000`.
 4. **Tipo**: Seleccione `Entrada` o `Salida`.
 5. **Casilla "Ajuste de inventario"**: Marque si corresponde a una rectificación de inventario y complete el motivo.
 6. **Proveedor**: Disponible únicamente en Entradas. Seleccione el proveedor responsable o deje en "Sin proveedor".
@@ -325,7 +325,7 @@ Dentro de la misma ventana de registro, el sistema incluye un cuadro de **previs
 - Muestra las existencias actuales en unidad base.
 - Multiplica en vivo la cantidad por el factor de la presentación elegida.
 - Proyecta el stock resultante final.
-- **Protección contra stock negativo**: En las salidas, si la cantidad solicitada supera las existencias disponibles, el valor resultante se resalta en rojo de advertencia y el botón "Registrar" queda inhabilitado. El campo de cantidad limita automáticamente el tope máximo retirable según las unidades enteras disponibles.
+- **Protección contra stock negativo**: En las salidas, si la cantidad solicitada supera las existencias disponibles, el valor resultante se resalta en rojo de advertencia y el botón "Registrar" queda inhabilitado. El campo de cantidad limita automáticamente el tope máximo retirable según las unidades disponibles.
 
 ### Historial de Movimientos, Filtros Avanzados y Paginación
 La vista de movimientos ofrece un potente panel de filtros combinables para auditoría forense y control diario:
@@ -555,6 +555,8 @@ Inventory Manager implementa estrictas reglas contables y de software para garan
    - El stock jamás puede ser inferior a 0. Las salidas que superen las existencias son rechazadas automáticamente por las restricciones a nivel de base de datos.
 4. **Límites Numéricos y Precisión**:
    - Cantidades, factores y saldos de stock admiten hasta **6 lugares decimales** (mínimo $0.000001$) y un valor máximo de **1.000.000.000** (mil millones).
+   - El campo **Cantidad** del formulario de movimientos solo acepta números enteros. Los decimales se habilitan únicamente cuando el producto ya opera con fracciones (stock, factor de presentación o unidades disponibles con decimales), para poder retirar el remanente exacto.
+   - No se admiten separadores de miles en los campos numéricos: para mil unidades escriba `1000`, no `1.000`.
    - Las operaciones matemáticas redondean a 6 decimales para evitar residuos de coma flotante binaria.
 5. **Transacciones Atómicas (ACID)**:
    - Cada alta de producto con sus presentaciones o cada movimiento con su actualización de stock se procesa dentro de una transacción segura y atómica. Si algún paso falla, se revierte todo al estado anterior sin dejar datos corruptos.
