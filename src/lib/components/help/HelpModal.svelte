@@ -5,6 +5,7 @@
   import Badge from "#lib/components/ui/Badge.svelte";
   import StockBadge from "#lib/components/ui/StockBadge.svelte";
   import { modalService } from "#lib/services/modal.service.svelte.js";
+  import { normalizeSearch } from "#lib/utils/search.js";
   import type { Shortcut } from "#lib/services/keybindings.service.js";
   import {
     BookOpen,
@@ -50,11 +51,11 @@
 
   // Search filter helper
   const filteredSections = $derived.by(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = normalizeSearch(searchQuery);
     if (!q) return SECTIONS;
     return SECTIONS.filter((s) => {
-      if (s.title.toLowerCase().includes(q)) return true;
-      if (s.id.toLowerCase().includes(q)) return true;
+      if (normalizeSearch(s.title).includes(q)) return true;
+      if (normalizeSearch(s.id).includes(q)) return true;
       return false;
     });
   });
@@ -361,9 +362,10 @@
           <h3>Paginación del Catálogo</h3>
           <p>
             La tabla muestra <strong>50 productos por página</strong>; la búsqueda, los filtros y el
-            orden se aplican sobre todo el catálogo antes de paginar. En el pie de la tabla dispones
-            de botones para ir a la primera página, retroceder, avanzar o saltar a la última, junto
-            al número de página y el total de registros.
+            orden se aplican sobre todo el catálogo antes de paginar. La búsqueda no distingue
+            mayúsculas ni tildes: «cafe» encuentra «Café». En el pie de la tabla dispones de botones
+            para ir a la primera página, retroceder, avanzar o saltar a la última, junto al número
+            de página y el total de registros.
           </p>
         </div>
       {:else if activeSection === "movements"}
@@ -455,9 +457,10 @@
           <p>
             La vista de movimientos cuenta con filtros por tipo (Todos / Entradas / Salidas),
             buscador de texto, selectores de producto y proveedor, filtro por rango de fechas (Desde
-            / Hasta), y filtro de estado (Vigentes / Anulados). Las consultas se resuelven de forma
-            paginada según la preferencia <em>"Movimientos por página"</em> de Configuración (50 registros
-            por defecto).
+            / Hasta), y filtro de estado (Vigentes / Anulados). La búsqueda no distingue mayúsculas
+            ni tildes y también cubre el motivo de los ajustes y de las anulaciones. Las consultas
+            se resuelven de forma paginada según la preferencia
+            <em>"Movimientos por página"</em> de Configuración (50 registros por defecto).
           </p>
           <p>
             En el pie de la tabla, los botones de icono permiten ir a la <em>primera</em> página, a

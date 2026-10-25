@@ -87,7 +87,7 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libfuse2 xdg-utils
 
       - name: Install frontend dependencies
-        run: bun install
+        run: bun install --frozen-lockfile
 
       - name: Build and publish
         uses: tauri-apps/tauri-action@v1
@@ -100,7 +100,7 @@ jobs:
           tagName: ${{ inputs.tag || github.ref_name }}
           releaseName: "Inventory Manager ${{ inputs.tag || github.ref_name }}"
           releaseBody: ${{ needs.changelog.outputs.body }}
-          releaseDraft: false
+          releaseDraft: true
           prerelease: false
           retryAttempts: 2
           uploadUpdaterJson: false

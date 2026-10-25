@@ -73,14 +73,17 @@ Bienvenido al **Manual de Usuario oficial de Inventory Manager**, la solución d
 
 ### Requisitos del Sistema
 - **Windows**: Windows 10 o Windows 11 (64-bit).
-- **Linux**: Distribuciones de 64-bit basadas en Debian/Ubuntu (`.deb`) o Fedora/RHEL/openSUSE (`.rpm`).
+- **Linux**: Distribuciones de 64-bit basadas en Debian/Ubuntu (`.deb`), Fedora/RHEL/openSUSE (`.rpm`) o AppImage portable.
+- **macOS**: equipos Intel o Apple Silicon, mediante la imagen `.dmg` universal.
 
-### Instalación en Windows y Linux
+### Instalación en Windows, Linux y macOS
 1. **Instalador de Windows (`.exe` NSIS)**: Ejecute el instalador descargado y siga las instrucciones del asistente en pantalla. Creará accesos directos en el menú Inicio y el Escritorio.
 2. **Versión Portable de Windows**: No requiere instalación. Puede ejecutarse directamente desde cualquier carpeta o unidad USB.
 3. **Paquetes Linux (`.deb` / `.rpm`)**:
-   - En Debian/Ubuntu: `sudo dpkg -i inventory-manager_*.deb`
-   - En Fedora: `sudo rpm -i inventory-manager-*.rpm`
+   - En Debian/Ubuntu: `sudo dpkg -i tauri-inventory-manager_*.deb`
+   - En Fedora: `sudo rpm -i tauri-inventory-manager_*.rpm`
+4. **AppImage (Linux portable)**: haga clic derecho sobre el archivo, marque «Permitir ejecutar» o ejecute `chmod +x tauri-inventory-manager_*.AppImage` y ábralo.
+5. **macOS (`.dmg`)**: abra la imagen, arrastre **Inventory Manager** a la carpeta Aplicaciones y ejecútelo. Si Gatekeeper lo bloquea, use clic derecho → **Abrir**.
 
 ### Ubicación de los Datos y Base de Datos Local
 Toda la información del negocio se almacena en el archivo **`inventory.db`**, ubicado en el directorio de configuración de la aplicación (identificador `com.herre.tauri-inventory-manager`), según el sistema operativo:
@@ -90,7 +93,7 @@ Toda la información del negocio se almacena en el archivo **`inventory.db`**, u
 
 Una instalación nueva comienza con una base de datos limpia, sin productos ni movimientos.
 
-> **Recuperación automática**: si la aplicación no puede abrir el archivo (corrupción o formato incompatible), lo aparta como `inventory.db.corrupt-<marca de tiempo>` y arranca con una base limpia, mostrando un aviso. El archivo apartado se conserva para recuperarlo manualmente. Además, antes de migrar una base de datos antigua se guarda una copia `inventory.db.pre-migrate`.
+> **Recuperación automática**: si la aplicación no puede abrir el archivo (corrupción o formato incompatible), lo aparta como `inventory.db.corrupt-<marca de tiempo>.db` y arranca con una base limpia, mostrando un aviso. El archivo apartado se conserva para recuperarlo manualmente. Además, antes de migrar una base de datos antigua se guarda una copia `inventory.db.pre-migrate`.
 
 ### Datos de Demostración (Opcional)
 Para fines de prueba o capacitación, la aplicación permite inicializar un catálogo con datos de prueba preconfigurados para explorar todas las pantallas y funciones sin alterar datos reales existentes.
@@ -209,7 +212,7 @@ La sección de **Productos** es el núcleo de la aplicación. Aquí se definen l
 La barra de herramientas superior cuenta con herramientas de filtrado en tiempo real:
 - **Casilla "Archivados"**: Al activarla, oculta los productos activos y muestra únicamente el catálogo de productos que fueron archivados.
 - **Casilla "Stock bajo / agotado"**: Muestra exclusivamente los productos con existencias en niveles "Sin stock" o "Bajo".
-- **Búsqueda por texto**: Permite tipear cualquier término; filtra instantáneamente por nombre del producto o por el texto contenido en sus observaciones.
+- **Búsqueda por texto**: Permite tipear cualquier término; filtra instantáneamente por nombre del producto o por el texto contenido en sus observaciones. La búsqueda ignora mayúsculas y tildes (por ejemplo, «cafe» encuentra «Café»).
 - **Filtro desplegable de Categoría**: Permite aislar los productos pertenecientes a una categoría específica, ver únicamente los productos "Sin categoría" o ver "Todas las categorías".
 - **Botón "Nuevo producto"**: Despliega la ventana de creación.
 
@@ -340,7 +343,7 @@ La vista de movimientos ofrece un potente panel de filtros combinables para audi
 ```
 
 - **Selector Rápido de Tipo**: Botones para ver `Todos`, únicamente `Entradas` o únicamente `Salidas`.
-- **Buscador de Texto**: Coincide en tiempo real con nombre de producto, proveedor o notas.
+- **Buscador de Texto**: Coincide en tiempo real con nombre de producto, proveedor, notas, motivo del ajuste o motivo de la anulación. Ignora mayúsculas y tildes.
 - **Filtro por Producto**: Aísla todas las operaciones del producto elegido.
 - **Productos eliminados**: Los movimientos de productos eliminados definitivamente conservan su nombre y muestran la etiqueta `Producto eliminado`; ya no aparecen en el filtro por producto, pero sí en la búsqueda por texto.
 - **Proveedores eliminados**: Los movimientos conservan el nombre del proveedor con la etiqueta `Proveedor eliminado`; ya no aparecen en el filtro por proveedor, pero sí en la búsqueda por texto.
@@ -535,7 +538,7 @@ La contraseña de administrador protege las **eliminaciones permanentes**: la **
 > **Sugerencia de seguridad**: Cambie la contraseña inicial `admin` y tenga presente que, al viajar dentro del archivo `inventory.db`, la clave también se incluye en los respaldos.
 
 ### Versión de la Aplicación
-Al final de la ventana de **Configuración** se muestra la versión instalada (por ejemplo, `Gestor de Inventario v2.0.0`). El dato se lee dinámicamente del propio ejecutable, por lo que siempre refleja la versión real en uso y sirve de referencia al reportar problemas o verificar actualizaciones.
+Al final de la ventana de **Configuración** se muestra la versión instalada (por ejemplo, `Gestor de Inventario v2.2.0`). El dato se lee dinámicamente del propio ejecutable, por lo que siempre refleja la versión real en uso y sirve de referencia al reportar problemas o verificar actualizaciones.
 
 ---
 
@@ -545,7 +548,7 @@ Inventory Manager implementa estrictas reglas contables y de software para garan
 
 1. **Unicidad y Normalización Unicode (NFC)**:
    - Los nombres de productos, proveedores y categorías se normalizan a minúsculas y se colapsan los espacios repetidos para verificar duplicados.
-   - *Importante*: Los acentos (tildes) y la letra `ñ` se consideran caracteres distintos (ej. "Café" y "Cafe" son nombres diferentes).
+   - *Importante*: Los acentos (tildes) y la letra `ñ` se consideran caracteres distintos (ej. "Café" y "Cafe" son nombres diferentes). Esta distinción se aplica a la unicidad y a la detección de duplicados; las búsquedas de texto, en cambio, ignoran mayúsculas y tildes.
    - **Nombres en Registros Archivados**: Un nombre reservado por un registro archivado no puede ser reutilizado por un registro nuevo. La aplicación le advertirá con el mensaje:  
      `"Ya existe un producto/proveedor con ese nombre (puede estar archivado)"`  
      y le ofrecerá el botón directo **"Ver registro existente (archivado)"** para restaurarlo en 1 solo clic.

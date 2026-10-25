@@ -3894,6 +3894,8 @@ mod tests {
     #[test]
     fn registered_movement_supplier_can_be_added_updated_and_cleared() {
         tauri::async_runtime::block_on(async {
+            use crate::queries::{list_movements_page_db, MovementFilters};
+
             let db = connect(Path::new(":memory:")).await.unwrap();
             let a = fixture(&db, "Agua").await;
             let supplier_1 = save_catalog_db(&db, catalog("supplier", None, "Proveedor 1"))
@@ -3925,6 +3927,17 @@ mod tests {
             assert_eq!(sid, Some(supplier_1));
             assert_eq!(sname.as_deref(), Some("Proveedor 1"));
 
+            let assigned = list_movements_page_db(
+                &db,
+                &MovementFilters {
+                    search: Some("PROVEEDOR 1".into()),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+            assert_eq!(assigned.total, 1);
+
             // Cambiar a proveedor 2
             update_movement_supplier_db(&db, mov_id, Some(supplier_2))
                 .await
@@ -3938,6 +3951,27 @@ mod tests {
             assert_eq!(sid, Some(supplier_2));
             assert_eq!(sname.as_deref(), Some("Proveedor 2"));
 
+            let previous = list_movements_page_db(
+                &db,
+                &MovementFilters {
+                    search: Some("PROVEEDOR 1".into()),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+            assert_eq!(previous.total, 0);
+            let replaced = list_movements_page_db(
+                &db,
+                &MovementFilters {
+                    search: Some("PROVEEDOR 2".into()),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+            assert_eq!(replaced.total, 1);
+
             // Quitar proveedor
             update_movement_supplier_db(&db, mov_id, None)
                 .await
@@ -3950,6 +3984,17 @@ mod tests {
                     .unwrap();
             assert_eq!(sid, None);
             assert_eq!(sname, None);
+
+            let cleared = list_movements_page_db(
+                &db,
+                &MovementFilters {
+                    search: Some("PROVEEDOR 2".into()),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+            assert_eq!(cleared.total, 0);
 
             // Rechaza movimientos anulados
             cancel_movement_db(&db, mov_id, "anulación".into())

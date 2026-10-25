@@ -7,10 +7,11 @@ const content = readFileSync("CHANGELOG.md", "utf8");
 const lines = content.split(/\r?\n/);
 
 const header = `## [${version}]`;
+const semverHeader = `## [${version}.`;
 let start = -1;
 
 for (let i = 0; i < lines.length; i += 1) {
-  if (lines[i].startsWith(header)) {
+  if (lines[i].startsWith(header) || lines[i].startsWith(semverHeader)) {
     start = i;
     break;
   }
