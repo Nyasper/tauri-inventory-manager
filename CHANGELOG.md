@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-10-24
+
 ### Changed
 
 - The movement quantity field now accepts whole numbers by default. Decimal quantities remain available only when the product already works with fractions (fractional stock, presentation factor or available units), preserving the ability to withdraw an exact fractional remainder.
