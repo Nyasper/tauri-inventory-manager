@@ -136,7 +136,7 @@ La aplicación adapta toda su paleta de colores, tablas y ventanas modales segú
 ### Notificaciones del Sistema (Toasts) y Modales
 - **Avisos Emergentes (Toasts)**: Se muestran en la esquina inferior derecha para confirmar acciones exitosas (por ejemplo, "Respaldo creado correctamente") o alertar sobre errores del sistema. Pueden cerrarse manualmente haciendo clic en el botón `×`.
 - **Modales con Bloqueo de Seguridad**: Las pantallas de edición y confirmación se abren en ventanas modales focalizadas. Mientras una operación esté procesándose o guardándose, los botones se deshabilitan para evitar dobles envíos o escrituras duplicadas.
-- **Confirmación de cambios sin guardar**: si tocaste un formulario y hay cambios pendientes, al intentar cerrarlo (clic fuera, botón `X`, tecla `Escape`, botón Cancelar/Volver o el atajo `Ctrl + O`) aparecerá un diálogo para confirmar que quieres descartarlos. Así no se pierde el progreso por un clic accidental.
+- **Confirmación de cambios sin guardar**: si tocaste un formulario y hay cambios pendientes, al intentar cerrarlo (clic fuera, botón `X`, tecla `Escape` o botón Cancelar/Volver) aparecerá un diálogo para confirmar que quieres descartarlos. Así no se pierde el progreso por un clic accidental.
 
 ### Atajos de Teclado
 | Atajo | Acción |

@@ -80,6 +80,7 @@
     get data() {
       return visibleSuppliers;
     },
+    globalFilterFn: "includesStringNormalized",
     manualPagination: true,
   });
 

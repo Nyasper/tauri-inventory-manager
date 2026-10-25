@@ -121,6 +121,18 @@
     })),
   ]);
 
+  // Si la categoría se eliminó desde Configuración con el formulario abierto,
+  // limpia la selección para no enviar un id inexistente.
+  $effect(() => {
+    const items = categoriesService.items;
+    if (categoriesService.loading || categoriesService.error) return;
+    untrack(() => {
+      if (categoryId && !items.some((category) => String(category.id) === categoryId)) {
+        categoryId = "";
+      }
+    });
+  });
+
   const supplierOptions = $derived([
     { value: "", label: "(Sin proveedor por defecto)" },
     ...suppliersService.items.map((s) => ({

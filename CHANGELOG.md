@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Movement search now ignores case and accents (for example, "CAFE" finds "Café") and also matches the adjustment or cancellation reason shown in the table.
+- The search boxes on the products and suppliers lists ignore accents as well, matching the behavior of the selector dropdowns.
+- `SearchableSelect` dropdowns are now positioned against the viewport and open upwards when there is not enough room below, so they are no longer clipped by a modal's scrollable body.
+
+### Fixed
+
+- Opening "Registrar entrada" from a supplier no longer shows an empty product selector when the products list had not been loaded yet, such as after starting the app directly in the suppliers view.
+- Restoring a backup now closes any other open modals, preventing a stale form from saving identifiers that belong to the previous database.
+- Deleting a category while the product form is open now clears the stale category selection instead of failing with a foreign-key error on save.
+- Restoring a database that still has pending WAL entries now copies the `-wal` sidecar, so a manually copied `inventory.db` does not lose its most recent transactions. Stale `-journal` files are also removed (or quarantined with the damaged database).
+- Renaming a supplier now reloads the products list, keeping embedded default-supplier names in sync.
+- The help text no longer claims that `Ctrl + O` closes a form with unsaved changes; the shortcut opens or closes Settings.
+
 ## [2.1.0] - 2026-10-25
 
 ### Changed

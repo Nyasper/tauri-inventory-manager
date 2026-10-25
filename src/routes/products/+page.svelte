@@ -22,6 +22,7 @@
   import StockBadge from "#lib/components/ui/StockBadge.svelte";
   import { resolveProductStockStatus } from "#lib/utils/stock.js";
   import { formatNumber } from "#lib/utils/format.js";
+  import { normalizeSearch } from "#lib/utils/search.js";
   import Select from "#lib/components/ui/Select.svelte";
   import Button from "#lib/components/ui/Button.svelte";
   import { Search, Plus, Minus, History, Pencil, Trash, Archive, Undo2 } from "@lucide/svelte";
@@ -155,7 +156,7 @@
   ]);
 
   const filteredProducts = $derived.by(() => {
-    const q = search.trim().toLowerCase();
+    const q = normalizeSearch(search);
     const cat = categoryFilter && categoryFilter !== "none" ? Number(categoryFilter) : null;
     return sourceItems.filter((p) => {
       if (targetId && p.id !== Number(targetId)) return false;
@@ -168,7 +169,9 @@
         if (p.category_id !== null) return false;
       } else if (cat !== null && p.category_id !== cat) return false;
       if (!q) return true;
-      return p.name.toLowerCase().includes(q) || (p.description ?? "").toLowerCase().includes(q);
+      return (
+        normalizeSearch(p.name).includes(q) || normalizeSearch(p.description ?? "").includes(q)
+      );
     });
   });
 

@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { ChevronDown, Search, Check, X } from "@lucide/svelte";
   import type { SelectOption } from "#lib/components/ui/select-option.js";
+  import { normalizeSearch } from "#lib/utils/search.js";
 
   let {
     label,
@@ -34,12 +36,31 @@
   let triggerElement: HTMLButtonElement | null = $state(null);
   let searchInput: HTMLInputElement | null = $state(null);
   let listElement: HTMLUListElement | null = $state(null);
+  let dropdownStyle = $state<{
+    left: string;
+    width: string;
+    top?: string;
+    bottom?: string;
+    maxHeight: string;
+  } | null>(null);
 
-  function normalize(str: string): string {
-    return str
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase();
+  function positionDropdown() {
+    if (!triggerElement) return;
+    const rect = triggerElement.getBoundingClientRect();
+    const gap = 4;
+    const viewportPadding = 12;
+    const spaceBelow = window.innerHeight - rect.bottom - gap - viewportPadding;
+    const spaceAbove = rect.top - gap - viewportPadding;
+    const openUp = spaceBelow < 220 && spaceAbove > spaceBelow;
+    const available = Math.max(120, openUp ? spaceAbove : spaceBelow);
+    dropdownStyle = {
+      left: `${rect.left}px`,
+      width: `${rect.width}px`,
+      maxHeight: `${Math.min(320, available)}px`,
+      ...(openUp
+        ? { bottom: `${window.innerHeight - rect.top + gap}px` }
+        : { top: `${rect.bottom + gap}px` }),
+    };
   }
 
   const selectedOption = $derived(options.find((opt) => opt.value === value));
@@ -48,9 +69,9 @@
     searchQuery.trim() === ""
       ? options
       : options.filter((opt) => {
-          const normQuery = normalize(searchQuery);
-          const normLabel = normalize(opt.label);
-          const normSub = opt.sublabel ? normalize(opt.sublabel) : "";
+          const normQuery = normalizeSearch(searchQuery);
+          const normLabel = normalizeSearch(opt.label);
+          const normSub = opt.sublabel ? normalizeSearch(opt.sublabel) : "";
           return normLabel.includes(normQuery) || normSub.includes(normQuery);
         }),
   );
@@ -88,6 +109,34 @@
     window.addEventListener("mousedown", handleMouseDown);
     return () => {
       window.removeEventListener("mousedown", handleMouseDown);
+    };
+  });
+
+  $effect(() => {
+    if (!isOpen) {
+      dropdownStyle = null;
+      return;
+    }
+
+    let cancelled = false;
+    void tick().then(() => {
+      if (cancelled) return;
+      positionDropdown();
+    });
+
+    function handleScroll(event: Event) {
+      // El scroll interno se resuelve con el `max-height` del panel; solo los
+      // desplazamientos externos obligan a recalcular su posición.
+      if (listElement && event.target instanceof Node && listElement.contains(event.target)) return;
+      positionDropdown();
+    }
+
+    window.addEventListener("scroll", handleScroll, true);
+    window.addEventListener("resize", positionDropdown);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("scroll", handleScroll, true);
+      window.removeEventListener("resize", positionDropdown);
     };
   });
 
@@ -199,7 +248,14 @@
   </div>
 
   {#if isOpen}
-    <div class="dropdown">
+    <div
+      class={["dropdown", { positioned: dropdownStyle !== null }]}
+      style:left={dropdownStyle?.left}
+      style:width={dropdownStyle?.width}
+      style:top={dropdownStyle?.top}
+      style:bottom={dropdownStyle?.bottom}
+      style:max-height={dropdownStyle?.maxHeight}
+    >
       <div class="search-wrap">
         <Search size={14} class="search-icon" />
         <input
@@ -349,10 +405,9 @@
   }
 
   .dropdown {
-    position: absolute;
-    top: calc(100% + 4px);
-    left: 0;
-    right: 0;
+    position: fixed;
+    display: flex;
+    flex-direction: column;
     z-index: 60;
     background: var(--surface);
     border: 1px solid var(--border);
@@ -360,6 +415,10 @@
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
     overflow: hidden;
     animation: fadeIn 0.1s ease-out;
+  }
+
+  .dropdown:not(.positioned) {
+    visibility: hidden;
   }
 
   @keyframes fadeIn {
@@ -380,6 +439,7 @@
     padding: 0.375rem 0.5rem;
     border-bottom: 1px solid var(--border);
     background: var(--surface-2);
+    flex-shrink: 0;
   }
 
   :global(.search-icon) {
@@ -426,7 +486,8 @@
     list-style: none;
     margin: 0;
     padding: 0.25rem 0;
-    max-height: 200px;
+    flex: 1;
+    min-height: 0;
     overflow-y: auto;
   }
 

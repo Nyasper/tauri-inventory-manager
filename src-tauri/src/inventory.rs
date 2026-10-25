@@ -147,6 +147,7 @@ CREATE TABLE movements_new (
  supplier_id INTEGER REFERENCES suppliers(id) ON DELETE SET NULL, supplier_name TEXT,
  notes TEXT, reason TEXT, kind TEXT NOT NULL DEFAULT 'regular' CHECK(kind IN ('regular','adjustment')),
  created_at TEXT NOT NULL DEFAULT (datetime('now')), cancelled_at TEXT, cancellation_reason TEXT,
+ search_text TEXT NOT NULL DEFAULT '',
  FOREIGN KEY(product_id,presentation_id) REFERENCES presentations(product_id,id) ON DELETE SET NULL,
  CHECK(type='in' OR supplier_id IS NULL),
  CHECK(kind='regular' OR (reason IS NOT NULL AND length(trim(reason))>0)),
@@ -167,6 +168,7 @@ struct LegacySchema {
     missing_default_supplier: bool,
     missing_stock_thresholds: bool,
     missing_ignore_stock_alerts: bool,
+    missing_search_text: bool,
 }
 
 impl LegacySchema {
@@ -178,6 +180,7 @@ impl LegacySchema {
             || self.missing_default_supplier
             || self.missing_stock_thresholds
             || self.missing_ignore_stock_alerts
+            || self.missing_search_text
     }
 }
 
@@ -218,6 +221,9 @@ async fn inspect_legacy_schema(db: &Db) -> Result<LegacySchema, sqlx::Error> {
     let missing_ignore_stock_alerts = !prod_columns
         .iter()
         .any(|row| row.get::<String, _>("name") == "ignore_stock_alerts");
+    let missing_search_text = !columns
+        .iter()
+        .any(|row| row.get::<String, _>("name") == "search_text");
     Ok(LegacySchema {
         person_columns,
         persons_table,
@@ -226,6 +232,7 @@ async fn inspect_legacy_schema(db: &Db) -> Result<LegacySchema, sqlx::Error> {
         missing_default_supplier,
         missing_stock_thresholds,
         missing_ignore_stock_alerts,
+        missing_search_text,
     })
 }
 
@@ -234,7 +241,9 @@ async fn inspect_legacy_schema(db: &Db) -> Result<LegacySchema, sqlx::Error> {
 /// Debe ejecutarse con las claves foráneas desactivadas.
 async fn migrate_legacy_schema(db: &Db, legacy: &LegacySchema) -> Result<(), sqlx::Error> {
     let mut tx = db.begin().await?;
-    if legacy.person_columns || legacy.product_required || !legacy.supplier_set_null {
+    let rebuild_movements =
+        legacy.person_columns || legacy.product_required || !legacy.supplier_set_null;
+    if rebuild_movements {
         sqlx::query(MOVEMENTS_TABLE).execute(&mut *tx).await?;
         sqlx::query(&format!(
             "INSERT INTO movements_new ({MOVEMENTS_COLUMNS}) SELECT {MOVEMENTS_COLUMNS} FROM movements"
@@ -279,6 +288,13 @@ async fn migrate_legacy_schema(db: &Db, legacy: &LegacySchema) -> Result<(), sql
         )
         .execute(&mut *tx)
         .await?;
+    }
+    // La tabla reconstruida ya incluye search_text; solo hace falta añadirlo
+    // cuando se migra una base cuya tabla movements se conserva.
+    if legacy.missing_search_text && !rebuild_movements {
+        sqlx::query("ALTER TABLE movements ADD COLUMN search_text TEXT NOT NULL DEFAULT ''")
+            .execute(&mut *tx)
+            .await?;
     }
     tx.commit().await?;
     Ok(())
@@ -408,6 +424,40 @@ async fn sanitize_database_state(db: &Db) -> Result<(), sqlx::Error> {
             .await?;
     }
 
+    // 4. Rellenar el texto normalizado de búsqueda de los movimientos históricos
+    // (bases migradas o respaldos anteriores a esta columna).
+    let mut last_id = 0;
+    loop {
+        let rows = sqlx::query(
+            "SELECT id, product_name, supplier_name, notes, reason, cancellation_reason
+             FROM movements
+             WHERE search_text = '' AND id > ?
+             ORDER BY id
+             LIMIT 500",
+        )
+        .bind(last_id)
+        .fetch_all(&mut *tx)
+        .await?;
+        let Some(last) = rows.last() else { break };
+        last_id = last.get::<i64, _>("id");
+        for row in rows {
+            let id: i64 = row.get("id");
+            let search_text = movement_search_text(
+                &row.get::<String, _>("product_name"),
+                row.get::<Option<String>, _>("supplier_name").as_deref(),
+                row.get::<Option<String>, _>("notes").as_deref(),
+                row.get::<Option<String>, _>("reason").as_deref(),
+                row.get::<Option<String>, _>("cancellation_reason")
+                    .as_deref(),
+            );
+            sqlx::query("UPDATE movements SET search_text = ? WHERE id = ?")
+                .bind(search_text)
+                .bind(id)
+                .execute(&mut *tx)
+                .await?;
+        }
+    }
+
     tx.commit().await?;
     Ok(())
 }
@@ -489,6 +539,67 @@ pub(crate) fn normalize_name(value: &str) -> Result<(String, String), CommandErr
     let key = display.to_lowercase().nfc().collect();
     Ok((display, key))
 }
+
+/// Normaliza un texto para búsquedas: minúsculas, sin diacríticos y con los
+/// espacios colapsados. Debe coincidir con `normalizeSearch` del frontend.
+pub(crate) fn normalize_search_text(value: &str) -> String {
+    value
+        .to_lowercase()
+        .nfd()
+        .filter(|character| !unicode_normalization::char::is_combining_mark(*character))
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Texto normalizado que indexa los campos visibles de un movimiento.
+fn movement_search_text(
+    product_name: &str,
+    supplier_name: Option<&str>,
+    notes: Option<&str>,
+    reason: Option<&str>,
+    cancellation_reason: Option<&str>,
+) -> String {
+    let mut value = String::from(product_name);
+    for part in [supplier_name, notes, reason, cancellation_reason]
+        .into_iter()
+        .flatten()
+    {
+        value.push(' ');
+        value.push_str(part);
+    }
+    normalize_search_text(&value)
+}
+
+/// Recalcula `search_text` tras cambiar el proveedor o anular un movimiento.
+async fn refresh_movement_search_text(
+    tx: &mut sqlx::Transaction<'_, Sqlite>,
+    id: i64,
+) -> Result<(), sqlx::Error> {
+    let row = sqlx::query(
+        "SELECT product_name, supplier_name, notes, reason, cancellation_reason
+         FROM movements WHERE id=?",
+    )
+    .bind(id)
+    .fetch_one(&mut **tx)
+    .await?;
+    let search_text = movement_search_text(
+        &row.get::<String, _>("product_name"),
+        row.get::<Option<String>, _>("supplier_name").as_deref(),
+        row.get::<Option<String>, _>("notes").as_deref(),
+        row.get::<Option<String>, _>("reason").as_deref(),
+        row.get::<Option<String>, _>("cancellation_reason")
+            .as_deref(),
+    );
+    sqlx::query("UPDATE movements SET search_text=? WHERE id=?")
+        .bind(search_text)
+        .bind(id)
+        .execute(&mut **tx)
+        .await?;
+    Ok(())
+}
+
 fn ensure_positive_quantity(value: f64) -> Result<(), CommandError> {
     if !value.is_finite() || value <= 0.0 || value > 1e9 {
         return Err(CommandError::new(
@@ -1022,6 +1133,13 @@ async fn create_movement_db(db: &Db, input: MovementInput) -> Result<(), Command
     } else {
         -base
     };
+    let search_text = movement_search_text(
+        &row.get::<String, _>("product_name"),
+        supplier_name.as_deref(),
+        input.notes.as_deref(),
+        input.reason.as_deref(),
+        None,
+    );
     if sqlx::query("UPDATE products SET stock=round(stock+?,6),updated_at=datetime('now') WHERE id=? AND round(stock+?,6)>=0 AND round(stock+?,6)<=1000000000")
         .bind(delta).bind(input.product_id).bind(delta).bind(delta).execute(&mut *tx).await.map_err(sqlx_error)?.rows_affected()!=1 {
         return Err(CommandError::new(
@@ -1029,11 +1147,11 @@ async fn create_movement_db(db: &Db, input: MovementInput) -> Result<(), Command
             "Stock insuficiente o cantidad fuera del límite permitido.",
         ));
     }
-    sqlx::query("INSERT INTO movements(product_id,type,quantity,presentation_id,presentation_name,product_name,factor,base_quantity,supplier_id,supplier_name,notes,kind,reason) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)")
+    sqlx::query("INSERT INTO movements(product_id,type,quantity,presentation_id,presentation_name,product_name,factor,base_quantity,supplier_id,supplier_name,notes,kind,reason,search_text) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
         .bind(input.product_id).bind(input.movement_type).bind(input.quantity).bind(input.presentation_id)
         .bind(row.get::<String,_>("name")).bind(row.get::<String,_>("product_name")).bind(factor).bind(base)
         .bind(input.supplier_id).bind(&supplier_name).bind(input.notes)
-        .bind(if input.adjustment {"adjustment"} else {"regular"}).bind(input.reason)
+        .bind(if input.adjustment {"adjustment"} else {"regular"}).bind(input.reason).bind(search_text)
         .execute(&mut *tx).await.map_err(sqlx_error)?;
     tx.commit().await.map_err(sqlx_error)
 }
@@ -1056,6 +1174,9 @@ async fn cancel_movement_db(db: &Db, id: i64, reason: String) -> Result<(), Comm
     let mut tx = db.begin().await.map_err(sqlx_error)?;
     if sqlx::query("UPDATE movements SET cancelled_at=datetime('now'),cancellation_reason=? WHERE id=? AND cancelled_at IS NULL")
         .bind(reason.trim()).bind(id).execute(&mut *tx).await.map_err(sqlx_error)?.rows_affected()!=1 { return Err(CommandError::new("already_cancelled", "El movimiento ya está anulado o no existe.")); }
+    refresh_movement_search_text(&mut tx, id)
+        .await
+        .map_err(sqlx_error)?;
     let row = sqlx::query("SELECT product_id,type,base_quantity FROM movements WHERE id=?")
         .bind(id)
         .fetch_one(&mut *tx)
@@ -1149,6 +1270,9 @@ pub(crate) async fn update_movement_supplier_db(
         .bind(&supplier_name)
         .bind(id)
         .execute(&mut *tx)
+        .await
+        .map_err(sqlx_error)?;
+    refresh_movement_search_text(&mut tx, id)
         .await
         .map_err(sqlx_error)?;
 
@@ -1518,7 +1642,7 @@ pub(crate) fn quarantine_database(path: &Path) -> Result<PathBuf, std::io::Error
         .unwrap_or(0);
     let quarantined = with_suffix(path, &format!(".corrupt-{stamp}.db"));
     std::fs::rename(path, &quarantined)?;
-    for suffix in ["-wal", "-shm"] {
+    for suffix in ["-wal", "-shm", "-journal"] {
         let src = with_suffix(path, suffix);
         if src.exists() {
             let dest = with_suffix(&quarantined, suffix);
@@ -1789,6 +1913,17 @@ fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
     PathBuf::from(value)
 }
 
+/// Copia una base junto con su WAL pendiente. El `-shm` se reconstruye al
+/// abrirla, y un `-journal` ajeno se descarta en el destino antes de copiar.
+fn copy_database_with_sidecars(src: &Path, dest: &Path) -> std::io::Result<()> {
+    std::fs::copy(src, dest)?;
+    let wal = with_suffix(src, "-wal");
+    if wal.exists() {
+        std::fs::copy(wal, with_suffix(dest, "-wal"))?;
+    }
+    Ok(())
+}
+
 /// Create a consistent snapshot of the live database into `dest`. The snapshot
 /// is written next to the destination and renamed at the end, so a failure
 /// never destroys a previous backup. `live` es la base en uso: sobrescribirla
@@ -1860,7 +1995,7 @@ async fn recover_previous_database(
     safety: &Path,
     message: CommandError,
 ) -> Result<(), CommandError> {
-    for suffix in ["-wal", "-shm"] {
+    for suffix in ["-wal", "-shm", "-journal"] {
         let _ = std::fs::remove_file(with_suffix(dest, suffix));
     }
     if let Err(e) = std::fs::copy(safety, dest) {
@@ -1913,11 +2048,11 @@ async fn restore_database_db(
     })?;
     pool.close().await;
 
-    for suffix in ["-wal", "-shm"] {
+    for suffix in ["-wal", "-shm", "-journal"] {
         let _ = std::fs::remove_file(with_suffix(dest, suffix));
     }
 
-    if let Err(e) = std::fs::copy(src, dest) {
+    if let Err(e) = copy_database_with_sidecars(src, dest) {
         eprintln!("Restore copy error: {e}");
         return recover_previous_database(
             &mut pool,
@@ -2093,12 +2228,66 @@ mod tests {
                     .unwrap();
             assert_eq!(product_name, "Agua");
             assert_eq!(notes.as_deref(), Some("Compra inicial"));
+            let search_text: String =
+                sqlx::query_scalar("SELECT search_text FROM movements WHERE id=1")
+                    .fetch_one(&migrated)
+                    .await
+                    .unwrap();
+            assert!(search_text.contains("agua"));
+            assert!(search_text.contains("compra inicial"));
             assert_eq!(stock(&migrated, water.0).await, 4.0);
             assert!(sqlx::query("PRAGMA foreign_key_check")
                 .fetch_all(&migrated)
                 .await
                 .unwrap()
                 .is_empty());
+            migrated.close().await;
+            let _ = std::fs::remove_dir_all(&dir);
+        });
+    }
+    #[test]
+    fn movements_without_search_text_are_upgraded_in_place() {
+        tauri::async_runtime::block_on(async {
+            use crate::queries::{list_movements_page_db, MovementFilters};
+
+            let dir = temp_dir("migrate-search-text");
+            let live = dir.join("inventory.db");
+            let db = connect(&live).await.unwrap();
+            let water = fixture(&db, "Agua").await;
+            let mut input = movement(water, "in", 3.0);
+            input.notes = Some("Café molido".into());
+            create_movement_db(&db, input).await.unwrap();
+            sqlx::query("ALTER TABLE movements DROP COLUMN search_text")
+                .execute(&db)
+                .await
+                .unwrap();
+            db.close().await;
+
+            let migrated = connect(&live).await.unwrap();
+            let columns = sqlx::query("PRAGMA table_info(movements)")
+                .fetch_all(&migrated)
+                .await
+                .unwrap();
+            assert!(columns
+                .iter()
+                .any(|row| row.get::<String, _>("name") == "search_text"));
+            let search_text: String =
+                sqlx::query_scalar("SELECT search_text FROM movements LIMIT 1")
+                    .fetch_one(&migrated)
+                    .await
+                    .unwrap();
+            assert!(search_text.contains("cafe molido"));
+            let found = list_movements_page_db(
+                &migrated,
+                &MovementFilters {
+                    search: Some("CAFÉ".into()),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+            assert_eq!(found.total, 1);
+
             migrated.close().await;
             let _ = std::fs::remove_dir_all(&dir);
         });
@@ -2133,6 +2322,8 @@ mod tests {
                 normalize_name("año").unwrap().1,
                 normalize_name("ano").unwrap().1
             );
+            assert_eq!(normalize_search_text("  CAFÉ   Molido "), "cafe molido");
+            assert_eq!(normalize_search_text("Jabón  de   Manos"), "jabon de manos");
             assert!(save_product_db(&db, product(None, "  ", None))
                 .await
                 .is_err());
@@ -2933,6 +3124,51 @@ mod tests {
         });
     }
     #[test]
+    fn restore_copies_pending_wal_entries() {
+        tauri::async_runtime::block_on(async {
+            let dir = temp_dir("restore-wal");
+            let raw = dir.join("raw.db");
+            let picked = dir.join("picked.db");
+            let live = dir.join("inventory.db");
+            let safety = dir.join("safety.db");
+
+            // Base de origen con una transacción que todavía vive en el WAL.
+            let raw_pool = connect(&raw).await.unwrap();
+            let cafe = fixture(&raw_pool, "Café").await;
+            create_movement_db(&raw_pool, movement(cafe, "in", 7.0))
+                .await
+                .unwrap();
+            let raw_wal = with_suffix(&raw, "-wal");
+            assert!(raw_wal.exists());
+            assert!(std::fs::metadata(&raw_wal).unwrap().len() > 0);
+
+            // Simula una copia manual del par .db + -wal.
+            std::fs::copy(&raw, &picked).unwrap();
+            std::fs::copy(&raw_wal, with_suffix(&picked, "-wal")).unwrap();
+            raw_pool.close().await;
+
+            let live_pool = connect(&live).await.unwrap();
+            fixture(&live_pool, "Agua").await;
+            let state = RwLock::new(live_pool);
+
+            restore_database_db(&state, &live, &picked, &safety)
+                .await
+                .unwrap();
+
+            let pool = state.read().await;
+            let names: Vec<String> = sqlx::query_scalar("SELECT name FROM products ORDER BY name")
+                .fetch_all(&*pool)
+                .await
+                .unwrap();
+            assert_eq!(names, vec!["Café".to_string()]);
+            assert_eq!(stock(&pool, cafe.0).await, 7.0);
+            drop(pool);
+
+            drop(state);
+            let _ = std::fs::remove_dir_all(&dir);
+        });
+    }
+    #[test]
     fn restore_rejects_invalid_files_and_keeps_data() {
         tauri::async_runtime::block_on(async {
             let dir = temp_dir("invalid");
@@ -3042,6 +3278,20 @@ mod tests {
             .unwrap();
             assert_eq!(found.total, 1);
             assert_eq!(found.items[0].product_id, Some(coffee.0));
+
+            for term in ["CAFÉ", "cafe", "  CAFÉ  "] {
+                let normalized = list_movements_page_db(
+                    &db,
+                    &MovementFilters {
+                        search: Some(term.into()),
+                        ..Default::default()
+                    },
+                )
+                .await
+                .unwrap();
+                assert_eq!(normalized.total, 1, "search term {term:?}");
+                assert_eq!(normalized.items[0].product_id, Some(coffee.0));
+            }
 
             let by_product = list_movements_page_db(
                 &db,
@@ -3372,6 +3622,70 @@ mod tests {
             .unwrap();
             assert_eq!(found.total, 1);
             assert_eq!(found.items[0].notes.as_deref(), Some("descuento 100%"));
+        });
+    }
+    #[test]
+    fn search_covers_reasons_and_backfills_migrated_text() {
+        tauri::async_runtime::block_on(async {
+            use crate::queries::{list_movements_page_db, MovementFilters};
+
+            let db = connect(Path::new(":memory:")).await.unwrap();
+            let water = fixture(&db, "Agua").await;
+
+            let mut adjusted = movement(water, "in", 2.0);
+            adjusted.adjustment = true;
+            adjusted.reason = Some("Merma por rotura".into());
+            adjusted.notes = Some("Revisión de almacén".into());
+            create_movement_db(&db, adjusted).await.unwrap();
+
+            for term in ["rotura", "ROTURA", "revision"] {
+                let page = list_movements_page_db(
+                    &db,
+                    &MovementFilters {
+                        search: Some(term.into()),
+                        ..Default::default()
+                    },
+                )
+                .await
+                .unwrap();
+                assert_eq!(page.total, 1, "search term {term:?}");
+            }
+
+            // Simula una base anterior a search_text y comprueba el relleno.
+            sqlx::query("UPDATE movements SET search_text=''")
+                .execute(&db)
+                .await
+                .unwrap();
+            sanitize_database_state(&db).await.unwrap();
+            let page = list_movements_page_db(
+                &db,
+                &MovementFilters {
+                    search: Some("ROTURA".into()),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+            assert_eq!(page.total, 1);
+
+            // Anular añade el motivo de anulación al texto de búsqueda.
+            let id: i64 = sqlx::query_scalar("SELECT id FROM movements LIMIT 1")
+                .fetch_one(&db)
+                .await
+                .unwrap();
+            cancel_movement_db(&db, id, "Anulación por error".into())
+                .await
+                .unwrap();
+            let page = list_movements_page_db(
+                &db,
+                &MovementFilters {
+                    search: Some("ANULACION".into()),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+            assert_eq!(page.total, 1);
         });
     }
     #[test]

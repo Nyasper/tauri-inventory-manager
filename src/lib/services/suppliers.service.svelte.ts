@@ -40,6 +40,7 @@ class SuppliersService {
   async update(data: SupplierInput & { id: number }): Promise<void> {
     await saveSupplier(data.id, data);
     await this.load();
+    await productsService.load();
   }
 
   async archive(id: number): Promise<void> {

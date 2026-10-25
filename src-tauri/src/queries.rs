@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, Pool, QueryBuilder, Row, Sqlite};
 use tauri::State;
 
-use crate::inventory::{normalize_name, CommandError, DbState};
+use crate::inventory::{normalize_name, normalize_search_text, CommandError, DbState};
 
 type Db = Pool<Sqlite>;
 
@@ -255,16 +255,12 @@ fn apply_movement_filters(query: &mut QueryBuilder<Sqlite>, filters: &MovementFi
         .map(str::trim)
         .filter(|value| !value.is_empty())
     {
-        let pattern = format!("%{}%", escape_like(search));
+        let pattern = format!("%{}%", escape_like(&normalize_search_text(search)));
         query
             .push(separator)
-            .push("(product_name LIKE ")
-            .push_bind(pattern.clone())
-            .push(" ESCAPE '\\' OR supplier_name LIKE ")
-            .push_bind(pattern.clone())
-            .push(" ESCAPE '\\' OR notes LIKE ")
+            .push("search_text LIKE ")
             .push_bind(pattern)
-            .push(" ESCAPE '\\')");
+            .push(" ESCAPE '\\'");
         separator = " AND ";
     }
     if let Some(movement_type) = filters

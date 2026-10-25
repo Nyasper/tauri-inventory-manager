@@ -155,9 +155,8 @@
             </li>
             <li>
               <strong>Protección de cambios sin guardar:</strong> si tocaste un formulario y hay
-              cambios pendientes, al cerrar el modal (clic fuera, <em>X</em>, <em>Escape</em>,
-              Cancelar o
-              <em>Ctrl + O</em>) se pide confirmación antes de descartarlos.
+              cambios pendientes, al cerrar el modal (clic fuera, <em>X</em>, <em>Escape</em> o Cancelar)
+              se pide confirmación antes de descartarlos.
             </li>
           </ul>
 

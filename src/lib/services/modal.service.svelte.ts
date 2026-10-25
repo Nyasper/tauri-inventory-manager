@@ -43,6 +43,19 @@ class ModalService {
   }
 
   /**
+   * Cierra todos los modales salvo el superior. Se usa antes de restaurar un
+   * respaldo para que ningún formulario abierto conserve identificadores de la
+   * base de datos anterior.
+   */
+  closeBelowTop(): void {
+    const top = this.modals[this.modals.length - 1];
+    if (!top) return;
+    for (const modal of [...this.modals]) {
+      if (modal.id !== top.id) this.close(modal.id);
+    }
+  }
+
+  /**
    * Resuelve con `false` una confirmación cuyo modal se cerró por otra vía
    * (programática), para que ninguna promesa de `confirm()` quede pendiente.
    */

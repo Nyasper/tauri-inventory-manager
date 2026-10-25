@@ -212,7 +212,7 @@
       <input
         class="field"
         bind:value={searchInput}
-        placeholder="Producto, proveedor, notas…"
+        placeholder="Producto, proveedor, notas, motivo…"
         aria-label="Buscar movimientos"
       />
     </label>

@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS movements (
  supplier_id INTEGER REFERENCES suppliers(id) ON DELETE SET NULL, supplier_name TEXT,
  notes TEXT, reason TEXT, kind TEXT NOT NULL DEFAULT 'regular' CHECK(kind IN ('regular','adjustment')),
  created_at TEXT NOT NULL DEFAULT (datetime('now')), cancelled_at TEXT, cancellation_reason TEXT,
+ search_text TEXT NOT NULL DEFAULT '',
  FOREIGN KEY(product_id,presentation_id) REFERENCES presentations(product_id,id) ON DELETE SET NULL,
  CHECK(type='in' OR supplier_id IS NULL),
  CHECK(kind='regular' OR (reason IS NOT NULL AND length(trim(reason))>0)),

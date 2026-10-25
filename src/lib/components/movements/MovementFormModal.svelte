@@ -41,6 +41,12 @@
   // Último producto para el que se aplicó el proveedor por defecto.
   let supplierProductId: number | null = null;
 
+  // La página de proveedores no carga productos; el formulario debe poder
+  // abrirse desde cualquier vista sin un selector vacío.
+  if (productsService.items.length === 0 && !productsService.loading) {
+    void productsService.load();
+  }
+
   const selectedProduct = $derived(productsService.items.find((p) => p.id === Number(productId)));
   const selectedPresentation = $derived(presentations.find((p) => p.id === Number(presentationId)));
 
@@ -295,6 +301,17 @@
       searchPlaceholder="Buscar producto..."
     />
 
+    {#if productsService.loading && productsService.items.length === 0}
+      <p class="loading-note" role="status">Cargando productos…</p>
+    {:else if productsService.error}
+      <div class="load-error">
+        <p class="error" role="alert">{productsService.error}</p>
+        <Button variant="secondary" size="sm" onclick={() => productsService.load()}
+          >Reintentar</Button
+        >
+      </div>
+    {/if}
+
     {#if loading}<p role="status">Cargando presentaciones…</p>{/if}
 
     <Select
@@ -397,6 +414,18 @@
   .error {
     color: var(--danger);
     font-size: 0.8125rem;
+  }
+
+  .loading-note {
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+  }
+
+  .load-error {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
   }
 
   .validation {

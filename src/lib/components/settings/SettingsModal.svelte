@@ -211,6 +211,9 @@
     busy = true;
     try {
       await backupService.restore(path);
+      // Cierra los formularios abiertos debajo de Configuración: sus ids
+      // pertenecen a la base anterior y ya no son válidos.
+      modalService.closeBelowTop();
       await Promise.all([
         settingsService.load(),
         categoriesService.load(),
