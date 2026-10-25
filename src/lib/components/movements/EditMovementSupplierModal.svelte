@@ -48,13 +48,6 @@
     try {
       const nextId = supplierId ? Number(supplierId) : null;
       await movementsService.updateSupplier(movement.id, nextId);
-      movement.supplier_id = nextId;
-      if (nextId === null) {
-        movement.supplier_name = null;
-      } else {
-        const found = suppliersService.items.find((s) => s.id === nextId);
-        movement.supplier_name = found ? found.name : movement.supplier_name;
-      }
       modalService.close();
     } catch (e) {
       error = errorMessage(e);

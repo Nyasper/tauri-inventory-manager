@@ -2,6 +2,7 @@
   import { goto } from "$app/navigation";
   import MovementFormModal from "#lib/components/movements/MovementFormModal.svelte";
   import { page } from "$app/state";
+  import { untrack } from "svelte";
   import { renderComponent } from "@tanstack/svelte-table";
   import type { SortingState } from "@tanstack/svelte-table";
   import type { Product } from "#lib/types.js";
@@ -39,14 +40,24 @@
   let categoryFilter = $state("");
 
   function setStockFilter(value: string) {
+    const previous = stockFilter;
     stockFilter = value;
     const url = new URL(page.url.href);
     if (value) url.searchParams.set("stock", value);
     else url.searchParams.delete("stock");
     if (url.href !== page.url.href) {
-      void goto(url, { replace: true, shallow: true });
+      void goto(url, { replace: true, shallow: true }).catch(() => {
+        stockFilter = previous;
+      });
     }
   }
+
+  // La lista de archivados refleja la URL; el efecto vive en la página, no en
+  // `ArchivedList`, para que la clase pueda instanciarse fuera de un componente.
+  $effect(() => {
+    const active = page.url.searchParams.get("archived") === "1";
+    untrack(() => archivedList.applyUrlState(active));
+  });
 
   $effect(() => {
     if (categoryFilter === "" || categoryFilter === "none") return;

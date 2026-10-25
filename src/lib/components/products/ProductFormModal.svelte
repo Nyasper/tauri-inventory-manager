@@ -36,7 +36,7 @@
     return { key: nextPresentationKey++, name, factor };
   }
 
-  suppliersService.load();
+  const suppliersReady = suppliersService.load();
 
   let name = $state(initialProduct?.name ?? "");
   let description = $state(initialProduct?.description ?? "");
@@ -70,15 +70,14 @@
     });
   });
 
-  // Limpiar proveedor por defecto si ya no existe entre los proveedores activos cargados
-  $effect(() => {
-    if (!suppliersService.loading && !suppliersService.error && defaultSupplierId) {
-      const exists = suppliersService.items.some((s) => String(s.id) === defaultSupplierId);
-      if (!exists) {
-        defaultSupplierId = "";
-      }
-    }
-  });
+  // Limpia el proveedor por defecto si ya no existe entre los proveedores
+  // activos. Se ejecuta antes de tomar la foto inicial para no marcar el
+  // formulario como modificado por una simple carga tardía.
+  function normalizeDefaultSupplier() {
+    if (suppliersService.error || !defaultSupplierId) return;
+    const exists = suppliersService.items.some((s) => String(s.id) === defaultSupplierId);
+    if (!exists) defaultSupplierId = "";
+  }
 
   const formSnapshot = () =>
     JSON.stringify({
@@ -96,11 +95,12 @@
   const dirty = $derived(initialSnapshot !== null && formSnapshot() !== initialSnapshot);
 
   if (initialProduct?.id) {
-    getPresentations(initialProduct.id)
-      .then((rows) => {
+    void Promise.all([getPresentations(initialProduct.id), suppliersReady])
+      .then(([rows]) => {
         presentations = rows.length
           ? rows.map((r) => ({ ...newPresentation(r.name, r.factor), id: r.id }))
           : [newPresentation("Unidad", 1)];
+        normalizeDefaultSupplier();
         initialSnapshot = formSnapshot();
       })
       .catch((e) => {
@@ -353,6 +353,7 @@
               bind:value={presentation.factor}
               min={0.000001}
               step="any"
+              requireValue
               disabled={loading}
             />
           </div>

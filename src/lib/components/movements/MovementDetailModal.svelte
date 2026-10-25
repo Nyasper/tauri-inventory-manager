@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
+  import { untrack } from "svelte";
   import type { Movement } from "#lib/types.js";
   import { productsService } from "#lib/services/products.service.svelte.js";
   import { suppliersService } from "#lib/services/suppliers.service.svelte.js";
@@ -18,8 +19,10 @@
 
   let { movement }: { movement: Movement } = $props();
 
-  const supplierId = $derived(movement.supplier_id);
-  const supplierName = $derived(movement.supplier_name);
+  // Copia local del proveedor: la prop no se muta y la vista se actualiza tras
+  // guardar aunque `updateSupplier` reemplace los objetos de la lista.
+  let supplierId = $state(untrack(() => movement.supplier_id));
+  let supplierName = $state(untrack(() => movement.supplier_name));
   let isEditingSupplier = $state(false);
   let selectedSupplierId = $state<string>("");
   let isSavingSupplier = $state(false);
@@ -48,13 +51,11 @@
     try {
       const nextId = selectedSupplierId ? Number(selectedSupplierId) : null;
       await movementsService.updateSupplier(movement.id, nextId);
-      movement.supplier_id = nextId;
-      if (nextId === null) {
-        movement.supplier_name = null;
-      } else {
-        const found = suppliersService.items.find((s) => s.id === nextId);
-        movement.supplier_name = found ? found.name : movement.supplier_name;
-      }
+      supplierId = nextId;
+      supplierName =
+        nextId === null
+          ? null
+          : (suppliersService.items.find((s) => s.id === nextId)?.name ?? supplierName);
       isEditingSupplier = false;
     } catch (e) {
       supplierError = errorMessage(e);

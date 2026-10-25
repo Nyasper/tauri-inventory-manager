@@ -48,12 +48,15 @@
   let statusFilter = $state("all");
 
   function setProductFilter(value: string) {
+    const previous = productFilter;
     productFilter = value;
     const url = new URL(page.url.href);
     if (value) url.searchParams.set("product", value);
     else url.searchParams.delete("product");
     if (url.href !== page.url.href) {
-      void goto(url, { replace: true, shallow: true });
+      void goto(url, { replace: true, shallow: true }).catch(() => {
+        productFilter = previous;
+      });
     }
   }
 

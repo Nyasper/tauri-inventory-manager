@@ -15,6 +15,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Changing the movement type or reloading products/suppliers while `MovementFormModal` is open no longer resets the selected presentation to the base unit, which could silently change the meaning of the entered quantity by the presentation factor.
+- Editing a product without touching anything no longer warns about unsaved changes when the supplier list resolves after the form snapshot; the default supplier is now normalized after both loads finish and before the initial snapshot is taken.
+- `SettingsModal` now adopts settings that finish loading after the modal opens, while still preserving fields the user has already edited.
+- Editing a movement's supplier no longer mutates the `movement` prop; the detail view updates its own local copy and survives the store replacing its objects after a reload.
+- Numeric inputs now discard a stale draft when their value changes externally instead of displaying outdated text, and clearing the presentation factor shows an error instead of silently committing the minimum value.
+- `ArchivedList` no longer creates an `$effect` in its constructor, uses `goto` with the non-deprecated `replace` option, preserves the URL hash, and rolls the checkbox back if navigation fails. The products and movements URL-backed filters also roll back their writable derived state when navigation fails.
+- `HelpModal` selects the first visible section when the search filter hides the active one, keeping the content panel in sync with the navigation list.
+- The categories store now exposes `loading` and `error`, catches load failures instead of leaking unhandled rejections, and surfaces the error in `SettingsModal`.
+- Added request sequencing to the products, suppliers and categories stores so an older in-flight response can no longer overwrite a newer list.
 - Normalized the movement quantity and presentation factor inputs on blur so the displayed text always matches the stored value, and explicitly rejected thousands separators such as `1.000` in whole-number mode with an explanatory message instead of silently storing `1`.
 - Typed values below the minimum or without valid decimals are now rejected instead of being saved as-is.
 - A product's default supplier is no longer cleared when the supplier list fails to load.

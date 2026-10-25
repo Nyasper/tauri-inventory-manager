@@ -149,40 +149,35 @@
     { value: "out", label: "Salida" },
   ];
 
+  // Carga las presentaciones solo cuando cambia el producto. No depende del
+  // tipo de movimiento ni de las colecciones, para no resetear la presentación
+  // elegida por cambios ajenos.
   $effect(() => {
     const pid = productId ? Number(productId) : null;
     if (!pid) {
-      presentationId = "";
-      presentations = [];
-      supplierProductId = null;
+      untrack(() => {
+        presentationId = "";
+        presentations = [];
+        loading = false;
+      });
       return;
-    }
-
-    const product = productsService.items.find((p) => p.id === pid);
-    if (movementType === "in" && product && pid !== supplierProductId) {
-      // Conserva el proveedor explícito al abrir desde la ficha de un proveedor.
-      if (supplierProductId === null && initialSupplierId) {
-        supplierId = initialSupplierId;
-      } else if (
-        product.default_supplier_id &&
-        suppliersService.items.some((s) => s.id === product.default_supplier_id)
-      ) {
-        supplierId = String(product.default_supplier_id);
-      } else {
-        supplierId = "";
-      }
-      supplierProductId = pid;
     }
 
     let cancelled = false;
     loading = true;
-    presentationId = "";
-    presentations = [];
+    // Limpia la presentación anterior mientras llegan las del nuevo producto.
+    untrack(() => {
+      presentationId = "";
+      presentations = [];
+    });
     getPresentations(pid)
       .then((rows) => {
         if (cancelled) return;
         presentations = rows;
-        const base = rows.find((r) => r.factor === 1) ?? rows[0];
+        // Conserva la presentación actual si sigue existiendo para el producto.
+        const current = untrack(() => presentationId);
+        const selected = current ? rows.find((r) => String(r.id) === current) : undefined;
+        const base = selected ?? rows.find((r) => r.factor === 1) ?? rows[0];
         presentationId = base ? String(base.id) : "";
         if (!initialSnapshotSet) {
           initialSnapshotSet = true;
@@ -204,6 +199,41 @@
     return () => {
       cancelled = true;
     };
+  });
+
+  // Aplica el proveedor por defecto del producto solo cuando cambia el producto
+  // o el tipo, sin tocar presentaciones ni cantidades.
+  $effect(() => {
+    const pid = productId ? Number(productId) : null;
+    if (!pid) {
+      supplierProductId = null;
+      return;
+    }
+
+    const product = productsService.items.find((p) => p.id === pid);
+    if (movementType !== "in" || !product || pid === supplierProductId) return;
+
+    if (supplierProductId === null && initialSupplierId) {
+      // Conserva el proveedor explícito al abrir desde la ficha de un proveedor.
+      supplierId = initialSupplierId;
+      supplierProductId = pid;
+      return;
+    }
+
+    // Espera a que la lista de proveedores esté disponible antes de decidir.
+    if (product.default_supplier_id && (suppliersService.loading || suppliersService.error)) {
+      return;
+    }
+
+    if (
+      product.default_supplier_id &&
+      suppliersService.items.some((s) => s.id === product.default_supplier_id)
+    ) {
+      supplierId = String(product.default_supplier_id);
+    } else {
+      supplierId = "";
+    }
+    supplierProductId = pid;
   });
 
   function openNewSupplier() {

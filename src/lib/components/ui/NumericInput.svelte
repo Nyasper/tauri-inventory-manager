@@ -26,6 +26,10 @@
   let draft = $state<string | null>(null);
   let inputError = $state("");
 
+  // Último valor escrito por este input. Si `value` cambia a otro distinto es
+  // un cambio externo y el borrador debe descartarse.
+  let lastValue: number | null = value;
+
   // Mientras el usuario escribe se respeta el texto tal cual; fuera del campo se
   // muestra siempre el valor real, evitando que quede un "1.000" que vale 1.
   const text = $derived(draft ?? formatValue(value));
@@ -33,6 +37,19 @@
   function formatValue(next: number | null | undefined): string {
     return typeof next === "number" && Number.isFinite(next) ? String(next) : "";
   }
+
+  function emit(next: number | null) {
+    lastValue = next;
+    value = next;
+  }
+
+  $effect(() => {
+    const next = value;
+    if (next === lastValue) return;
+    lastValue = next;
+    draft = null;
+    inputError = "";
+  });
 
   function rangeError(next: number): string {
     if (min !== undefined && next < min) {
@@ -59,7 +76,7 @@
     draft = raw;
     const parsed = parse(raw);
     inputError = parsed.error;
-    value = parsed.value;
+    emit(parsed.value);
   }
 
   function handleFocus() {
@@ -70,7 +87,7 @@
     if (draft === null) return;
     const parsed = parse(draft);
     inputError = parsed.error;
-    value = parsed.value;
+    emit(parsed.value);
     // Si el texto no es válido se conserva para que el usuario pueda corregirlo.
     if (!parsed.error) draft = null;
   }

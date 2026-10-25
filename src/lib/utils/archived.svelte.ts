@@ -1,4 +1,3 @@
-import { untrack } from "svelte";
 import { SvelteURL } from "svelte/reactivity";
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
@@ -7,6 +6,10 @@ import { errorMessage } from "#lib/utils/errors.js";
 /**
  * Mantiene la lista de registros archivados. Se activa con `?archived=1` y se
  * recarga al activar la casilla "Archivados".
+ *
+ * La clase no crea efectos propios: cada página llama a `applyUrlState` desde
+ * su `$effect` para reflejar la URL, de modo que la instancia también puede
+ * usarse fuera de un componente sin lanzar `effect_orphan`.
  */
 export class ArchivedList<T> {
   items = $state<T[]>([]);
@@ -18,10 +21,6 @@ export class ArchivedList<T> {
 
   constructor(load: (archivedOnly: boolean) => Promise<T[]>) {
     this.#load = load;
-    $effect(() => {
-      const active = page.url.searchParams.get("archived") === "1";
-      untrack(() => this.#setShowingArchived(active));
-    });
   }
 
   get showingArchived(): boolean {
@@ -31,6 +30,11 @@ export class ArchivedList<T> {
   set showingArchived(value: boolean) {
     this.#setShowingArchived(value);
     this.#syncUrl(value);
+  }
+
+  /** Sincroniza el estado con el parámetro `archived` de la URL actual. */
+  applyUrlState(active: boolean): void {
+    this.#setShowingArchived(active);
   }
 
   #setShowingArchived(value: boolean): void {
@@ -45,7 +49,10 @@ export class ArchivedList<T> {
     const next = new SvelteURL(url.href);
     if (value) next.searchParams.set("archived", "1");
     else next.searchParams.delete("archived");
-    void goto(`${next.pathname}${next.search}`, { replaceState: true, reset: false });
+    void goto(next, { replace: true, reset: false }).catch(() => {
+      // Revierte la casilla si la navegación falla, sin recargar la lista.
+      this.#showingArchived = url.searchParams.get("archived") === "1";
+    });
   }
 
   async reload(): Promise<void> {

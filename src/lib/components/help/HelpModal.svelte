@@ -1,5 +1,6 @@
 <script lang="ts">
   import Modal from "#lib/components/ui/Modal.svelte";
+  import { untrack } from "svelte";
   import Button from "#lib/components/ui/Button.svelte";
   import Badge from "#lib/components/ui/Badge.svelte";
   import StockBadge from "#lib/components/ui/StockBadge.svelte";
@@ -61,6 +62,18 @@
   function selectSection(id: SectionId) {
     activeSection = id;
   }
+
+  // Si el filtro de búsqueda oculta la sección activa, muestra la primera que
+  // sí coincida para que el contenido no quede desincronizado con el menú.
+  $effect(() => {
+    const visible = filteredSections;
+    if (visible.length === 0) return;
+    untrack(() => {
+      if (!visible.some((section) => section.id === activeSection)) {
+        activeSection = visible[0].id;
+      }
+    });
+  });
 </script>
 
 <Modal title="Manual de Usuario y Ayuda" onClose={() => modalService.close()} width="xl">

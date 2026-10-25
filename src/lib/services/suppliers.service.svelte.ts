@@ -14,16 +14,20 @@ class SuppliersService {
   items = $state<Supplier[]>([]);
   loading = $state(false);
   error = $state("");
+  private request = 0;
 
   async load(): Promise<void> {
+    const request = ++this.request;
     this.loading = true;
     this.error = "";
     try {
-      this.items = await getSuppliers();
+      const items = await getSuppliers();
+      if (request !== this.request) return;
+      this.items = items;
     } catch (e) {
-      this.error = errorMessage(e);
+      if (request === this.request) this.error = errorMessage(e);
     } finally {
-      this.loading = false;
+      if (request === this.request) this.loading = false;
     }
   }
 

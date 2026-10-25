@@ -1,5 +1,6 @@
 <script lang="ts">
   import { backupService } from "#lib/services/backup.service.js";
+  import { untrack } from "svelte";
   import Modal from "#lib/components/ui/Modal.svelte";
   import NumericInput from "#lib/components/ui/NumericInput.svelte";
   import Select from "#lib/components/ui/Select.svelte";
@@ -66,11 +67,53 @@
   );
 
   function syncSettingsInputs() {
-    lowThreshold = settingsService.settings.stock_low_threshold;
-    mediumThreshold = settingsService.settings.stock_medium_threshold;
-    defaultViewInput = settingsService.settings.default_view;
-    pageSizeInput = String(settingsService.settings.movements_page_size);
+    const next = snapshotSettings();
+    lowThreshold = next.lowThreshold;
+    mediumThreshold = next.mediumThreshold;
+    defaultViewInput = next.defaultView;
+    pageSizeInput = next.pageSize;
+    lastSynced = next;
   }
+
+  interface SettingsSnapshot {
+    lowThreshold: number;
+    mediumThreshold: number;
+    defaultView: DefaultView;
+    pageSize: string;
+  }
+
+  function snapshotSettings(): SettingsSnapshot {
+    const settings = settingsService.settings;
+    return {
+      lowThreshold: settings.stock_low_threshold,
+      mediumThreshold: settings.stock_medium_threshold,
+      defaultView: settings.default_view,
+      pageSize: String(settings.movements_page_size),
+    };
+  }
+
+  // Valores que se copiaron por última vez desde el store. Permite distinguir
+  // una carga tardía de los ajustes de una edición en curso del usuario.
+  let lastSynced = untrack(snapshotSettings);
+
+  // Si `settingsService.load()` termina después de abrir el modal, adopta los
+  // valores reales salvo que el usuario ya haya modificado algún campo.
+  $effect(() => {
+    const next = snapshotSettings();
+    untrack(() => {
+      const untouched =
+        lowThreshold === lastSynced.lowThreshold &&
+        mediumThreshold === lastSynced.mediumThreshold &&
+        defaultViewInput === lastSynced.defaultView &&
+        pageSizeInput === lastSynced.pageSize;
+      lastSynced = next;
+      if (!untouched) return;
+      lowThreshold = next.lowThreshold;
+      mediumThreshold = next.mediumThreshold;
+      defaultViewInput = next.defaultView;
+      pageSizeInput = next.pageSize;
+    });
+  });
 
   async function saveDefaultView(event: Event) {
     const view = (event.currentTarget as HTMLSelectElement).value as DefaultView;
@@ -278,7 +321,11 @@
         </div>
       {/if}
 
-      {#if categoriesService.items.length === 0}
+      {#if categoriesService.error}
+        <p class="cat-error" role="alert">{categoriesService.error}</p>
+      {:else if categoriesService.loading}
+        <p class="empty-note" role="status">Cargando categorías…</p>
+      {:else if categoriesService.items.length === 0}
         <p class="empty-note">Sin categorías configuradas.</p>
       {:else}
         <ul class="cats">
@@ -510,6 +557,11 @@
 
   .empty-note {
     color: var(--text-muted);
+    font-size: 0.8125rem;
+  }
+
+  .cat-error {
+    color: var(--danger);
     font-size: 0.8125rem;
   }
 

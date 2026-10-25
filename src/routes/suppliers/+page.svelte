@@ -1,6 +1,7 @@
 <script lang="ts">
   import { page } from "$app/state";
   import { goto } from "$app/navigation";
+  import { untrack } from "svelte";
   import { getSuppliers } from "#lib/services/db.service.js";
   import { suppliersService } from "#lib/services/suppliers.service.svelte.js";
   import type { Supplier } from "#lib/types.js";
@@ -23,6 +24,12 @@
       (supplier) => !targetId || supplier.id === Number(targetId),
     ),
   );
+
+  $effect(() => {
+    const active = page.url.searchParams.get("archived") === "1";
+    untrack(() => archivedList.applyUrlState(active));
+  });
+
   async function restore(supplier: Supplier) {
     await suppliersService.restore(supplier.id);
     await archivedList.reload();

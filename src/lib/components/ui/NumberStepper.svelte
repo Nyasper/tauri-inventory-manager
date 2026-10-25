@@ -11,6 +11,7 @@
     disabled = false,
     showBoundaryButtons = false,
     integer = false,
+    requireValue = false,
   }: {
     value?: number;
     min?: number;
@@ -20,6 +21,7 @@
     disabled?: boolean;
     showBoundaryButtons?: boolean;
     integer?: boolean;
+    requireValue?: boolean;
   } = $props();
 
   const id = $props.id();
@@ -31,6 +33,10 @@
   let draft = $state<string | null>(null);
   let inputError = $state("");
 
+  // Último valor escrito por este input. Si `value` cambia a otro distinto es
+  // un cambio externo y el borrador debe descartarse.
+  let lastValue: number = value;
+
   // Mientras el usuario escribe se respeta el texto tal cual; fuera del campo se
   // muestra siempre el valor real, evitando que quede un "1.000" que vale 1.
   const text = $derived(draft ?? formatValue(value));
@@ -38,6 +44,19 @@
   function formatValue(next: number | null | undefined): string {
     return typeof next === "number" && Number.isFinite(next) ? String(next) : "";
   }
+
+  function emit(next: number) {
+    lastValue = next;
+    value = next;
+  }
+
+  $effect(() => {
+    const next = value;
+    if (next === lastValue) return;
+    lastValue = next;
+    draft = null;
+    inputError = "";
+  });
 
   function clamp(next: number): number {
     const rounded = roundQuantity(next, integer);
@@ -47,7 +66,7 @@
   }
 
   function commit(next: number) {
-    value = next;
+    emit(next);
     draft = null;
     inputError = "";
   }
@@ -58,7 +77,7 @@
 
     if (raw.trim() === "") {
       inputError = "";
-      value = 0;
+      emit(0);
       return;
     }
 
@@ -66,12 +85,12 @@
     if (parsed.value === null || parsed.error) {
       inputError = parsed.error || "Ingresa una cantidad válida.";
       // Mantiene el formulario inválido hasta que se corrija el texto.
-      value = 0;
+      emit(0);
       return;
     }
 
     inputError = "";
-    value = parsed.value;
+    emit(parsed.value);
   }
 
   function handleFocus() {
@@ -80,6 +99,11 @@
 
   function handleBlur() {
     if (text.trim() === "") {
+      if (requireValue) {
+        inputError = "Ingresa un valor.";
+        emit(0);
+        return;
+      }
       commit(clamp(min));
       return;
     }
@@ -87,7 +111,7 @@
     const parsed = parseQuantityInput(text, { integer });
     if (parsed.value === null || parsed.error) {
       inputError = parsed.error || "Ingresa una cantidad válida.";
-      value = 0;
+      emit(0);
       return;
     }
 
