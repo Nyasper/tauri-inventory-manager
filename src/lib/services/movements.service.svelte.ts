@@ -12,7 +12,7 @@ import {
 } from "#lib/services/db.service.js";
 
 class MovementsService {
-  items = $state<Movement[]>([]);
+  items = $state.raw<Movement[]>([]);
   total = $state(0);
   loading = $state(false);
   error = $state("");

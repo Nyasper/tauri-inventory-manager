@@ -4,7 +4,6 @@
   import { page } from "$app/state";
   import { untrack } from "svelte";
   import { renderComponent } from "@tanstack/svelte-table";
-  import type { SortingState } from "@tanstack/svelte-table";
   import type { Product } from "#lib/types.js";
   import { getProducts } from "#lib/services/db.service.js";
   import { productsService } from "#lib/services/products.service.svelte.js";
@@ -155,35 +154,39 @@
     }),
   ]);
 
+  const indexedProducts = $derived(
+    sourceItems.map((product) => ({
+      product,
+      searchText: normalizeSearch(`${product.name} ${product.description ?? ""}`),
+    })),
+  );
+
   const filteredProducts = $derived.by(() => {
     const q = normalizeSearch(search);
     const cat = categoryFilter && categoryFilter !== "none" ? Number(categoryFilter) : null;
-    return sourceItems.filter((p) => {
-      if (targetId && p.id !== Number(targetId)) return false;
+    const result: Product[] = [];
+    for (const { product: p, searchText } of indexedProducts) {
+      if (targetId && p.id !== Number(targetId)) continue;
       if (
         stockFilter === "low" &&
         (p.ignore_stock_alerts || !["low", "out"].includes(getProductStockStatus(p)))
       )
-        return false;
+        continue;
       if (categoryFilter === "none") {
-        if (p.category_id !== null) return false;
-      } else if (cat !== null && p.category_id !== cat) return false;
-      if (!q) return true;
-      return (
-        normalizeSearch(p.name).includes(q) || normalizeSearch(p.description ?? "").includes(q)
-      );
-    });
+        if (p.category_id !== null) continue;
+      } else if (cat !== null && p.category_id !== cat) continue;
+      if (q && !searchText.includes(q)) continue;
+      result.push(p);
+    }
+    return result;
   });
-
-  const initialSort: SortingState =
-    page.url.searchParams.get("sort") === "status" ? [{ id: "status", desc: false }] : [];
 
   const table = createAppTable({
     columns,
     get data() {
       return filteredProducts;
     },
-    initialState: { sorting: initialSort, pagination: { pageIndex: 0, pageSize: 50 } },
+    initialState: { pagination: { pageIndex: 0, pageSize: 50 } },
   });
 
   const categoryOptions = $derived([

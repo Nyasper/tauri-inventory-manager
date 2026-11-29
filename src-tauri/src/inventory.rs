@@ -129,6 +129,13 @@ async fn initialize(pool: &Db, path: &Path) -> Result<(), sqlx::Error> {
         }
     }
 
+    // Índice parcial sobre movimientos pendientes de indexar: vacío en bases ya
+    // saneadas (coste ~0) y evita un escaneo completo de `movements` en cada arranque.
+    sqlx::query(
+        "CREATE INDEX IF NOT EXISTS movements_empty_search ON movements(id) WHERE search_text = ''",
+    )
+    .execute(pool)
+    .await?;
     sanitize_database_state(pool).await?;
     sqlx::raw_sql(BASE_PRESENTATION_CONSTRAINTS)
         .execute(pool)
@@ -260,6 +267,7 @@ async fn migrate_legacy_schema(db: &Db, legacy: &LegacySchema) -> Result<(), sql
             "CREATE INDEX IF NOT EXISTS movements_date ON movements(created_at DESC,id DESC)",
             "CREATE INDEX IF NOT EXISTS movements_product ON movements(product_id,created_at DESC)",
             "CREATE INDEX IF NOT EXISTS movements_supplier ON movements(supplier_id)",
+            "CREATE INDEX IF NOT EXISTS movements_empty_search ON movements(id) WHERE search_text = ''",
         ] {
             sqlx::query(index).execute(&mut *tx).await?;
         }
@@ -968,7 +976,6 @@ async fn archive_record_db(
     let sql = match (record_type.as_str(), restore) {
         ("product", false) => "UPDATE products SET archived=1 WHERE id=? AND stock=0",
         ("product", true) => "UPDATE products SET archived=0 WHERE id=?",
-        ("supplier", false) => "UPDATE suppliers SET archived=1 WHERE id=?",
         ("supplier", true) => "UPDATE suppliers SET archived=0 WHERE id=?",
         ("category", false) => "DELETE FROM categories WHERE id=?",
         _ => {
@@ -2275,10 +2282,13 @@ mod tests {
             let mut input = movement(water, "in", 3.0);
             input.notes = Some("Café molido".into());
             create_movement_db(&db, input).await.unwrap();
-            sqlx::query("ALTER TABLE movements DROP COLUMN search_text")
-                .execute(&db)
-                .await
-                .unwrap();
+            sqlx::raw_sql(
+                "DROP INDEX IF EXISTS movements_empty_search;
+                 ALTER TABLE movements DROP COLUMN search_text;",
+            )
+            .execute(&db)
+            .await
+            .unwrap();
             db.close().await;
 
             let migrated = connect(&live).await.unwrap();

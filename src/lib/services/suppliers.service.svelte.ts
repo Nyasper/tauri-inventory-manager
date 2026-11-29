@@ -11,7 +11,7 @@ import {
 } from "#lib/services/db.service.js";
 
 class SuppliersService {
-  items = $state<Supplier[]>([]);
+  items = $state.raw<Supplier[]>([]);
   loading = $state(false);
   error = $state("");
   private request = 0;

@@ -30,10 +30,4 @@ export default tseslint.config(
       },
     },
   },
-  {
-    files: ["src/lib/services/modal.service.svelte.ts", "src/lib/services/keybindings.service.ts"],
-    rules: {
-      "@typescript-eslint/no-explicit-any": "off",
-    },
-  },
 );

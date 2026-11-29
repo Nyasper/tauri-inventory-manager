@@ -12,7 +12,7 @@ import { errorMessage } from "#lib/utils/errors.js";
  * usarse fuera de un componente sin lanzar `effect_orphan`.
  */
 export class ArchivedList<T> {
-  items = $state<T[]>([]);
+  items = $state.raw<T[]>([]);
   loading = $state(false);
   error = $state("");
   #showingArchived = $state(false);

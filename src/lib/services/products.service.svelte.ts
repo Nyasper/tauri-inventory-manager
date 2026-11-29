@@ -10,7 +10,7 @@ import {
 } from "#lib/services/db.service.js";
 
 class ProductsService {
-  items = $state<Product[]>([]);
+  items = $state.raw<Product[]>([]);
   loading = $state(false);
   error = $state("");
   private request = 0;

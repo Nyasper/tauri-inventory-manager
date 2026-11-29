@@ -3,7 +3,7 @@ import { errorMessage } from "#lib/utils/errors.js";
 import { archiveCategory, getCategories, saveCategory } from "#lib/services/db.service.js";
 
 class CategoriesService {
-  items = $state<Category[]>([]);
+  items = $state.raw<Category[]>([]);
   loading = $state(false);
   error = $state("");
   private request = 0;

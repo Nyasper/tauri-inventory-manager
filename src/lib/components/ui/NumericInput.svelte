@@ -99,8 +99,7 @@
 <input
   {id}
   type="text"
-  class="input"
-  class:error={Boolean(inputError)}
+  class={["input", { error: Boolean(inputError) }]}
   value={text}
   {placeholder}
   {disabled}

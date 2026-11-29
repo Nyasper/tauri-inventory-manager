@@ -14,13 +14,11 @@
     color?: string | null;
   } = $props();
 
-  const groups = $derived(
-    Object.entries(
-      ICON_OPTIONS.reduce<Record<string, typeof ICON_OPTIONS>>((acc, opt) => {
-        (acc[opt.group] ??= []).push(opt);
-        return acc;
-      }, {}),
-    ),
+  const groups = Object.entries(
+    ICON_OPTIONS.reduce<Record<string, typeof ICON_OPTIONS>>((acc, opt) => {
+      (acc[opt.group] ??= []).push(opt);
+      return acc;
+    }, {}),
   );
 
   let Icon: Component<LucideProps> | null = $derived(value ? (ICONS[value] ?? null) : null);

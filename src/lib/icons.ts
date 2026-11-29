@@ -1,103 +1,59 @@
 import type { Component } from "svelte";
 import type { LucideProps } from "@lucide/svelte";
 import {
-  Activity,
   Apple,
   Archive,
-  ArrowDownToLine,
-  ArrowLeftRight,
-  ArrowUpFromLine,
   Bath,
   BatteryCharging,
   Beer,
-  Bike,
   Book,
-  BookOpen,
   Box,
   Boxes,
-  Briefcase,
   BriefcaseBusiness,
   Broom,
   BroomSparkles,
   Brush,
   Candy,
   ChefHat,
-  ChevronDown,
-  ChevronUp,
-  ClipboardList,
   Coffee,
   Container,
   Cookie,
-  CreditCard,
   CupSoda,
   Droplets,
-  Dumbbell,
   Egg,
-  File,
-  Flame,
-  Folder,
-  Footprints,
-  Gamepad,
   Gift,
   GlassWater,
   Headphones,
   HeartPulse,
   IceCreamBowl,
-  KeyRound,
   Laptop,
-  Layers,
-  LayoutDashboard,
-  LayoutGrid,
   Lightbulb,
-  List,
   Lollipop,
   Milk,
   MopSparkles,
-  Moon,
   Package,
   PackageOpen,
   PaintBucket,
-  Palette,
-  Pencil,
-  PenTool,
-  PencilRuler,
   Pill,
-  Plug,
-  Plus,
   Printer,
-  RefreshCw,
   Salad,
-  Scan,
   Scissors,
-  Search,
-  Settings,
   Shirt,
   ShoppingBasket,
   ShoppingCart,
   ShowerHead,
   Smartphone,
-  Sparkles,
-  SprayCan,
   SoapDispenserDroplet,
-  Stethoscope,
+  SprayCan,
   Store,
-  Sun,
   Syringe,
   Tag,
-  Trash,
-  TriangleAlert,
-  Truck,
   Toilet,
-  User,
-  Users,
   Utensils,
   Warehouse,
   WashingMachine,
-  Watch,
   Wine,
   Wrench,
-  X,
-  Zap,
 } from "@lucide/svelte";
 
 export type IconName =
@@ -141,63 +97,19 @@ export type IconName =
   | "pill"
   | "syringe"
   | "scissors"
-  | "search"
-  | "plus"
-  | "pencil"
-  | "trash"
-  | "x"
-  | "layout-grid"
-  | "list"
-  | "sun"
-  | "moon"
-  | "settings"
-  | "arrow-left-right"
-  | "arrow-down-to-line"
-  | "arrow-up-from-line"
-  | "truck"
-  | "user"
-  | "users"
-  | "tag"
-  | "layout-dashboard"
-  | "triangle-alert"
-  | "activity"
-  | "chevron-up"
-  | "chevron-down"
-  | "clipboard-list"
   | "shopping-basket"
   | "shopping-cart"
-  | "briefcase"
   | "briefcase-business"
-  | "refresh-cw"
-  | "palette"
-  | "sparkles"
-  | "layers"
-  | "scan"
   | "lightbulb"
-  | "flame"
-  | "zap"
-  | "plug"
   | "battery-charging"
   | "laptop"
   | "smartphone"
-  | "watch"
   | "headphones"
   | "printer"
-  | "gamepad"
-  | "dumbbell"
-  | "bike"
-  | "footprints"
   | "book"
-  | "book-open"
-  | "folder"
-  | "file"
-  | "pencil-ruler"
-  | "pen-tool"
   | "wrench"
-  | "key-round"
-  | "credit-card"
   | "heart-pulse"
-  | "stethoscope";
+  | "tag";
 
 type LucideIcon = Component<LucideProps>;
 
@@ -242,63 +154,19 @@ export const ICONS: Record<IconName, LucideIcon> = {
   pill: Pill,
   syringe: Syringe,
   scissors: Scissors,
-  search: Search,
-  plus: Plus,
-  pencil: Pencil,
-  trash: Trash,
-  x: X,
-  "layout-grid": LayoutGrid,
-  list: List,
-  sun: Sun,
-  moon: Moon,
-  settings: Settings,
-  "arrow-left-right": ArrowLeftRight,
-  "arrow-down-to-line": ArrowDownToLine,
-  "arrow-up-from-line": ArrowUpFromLine,
-  truck: Truck,
-  user: User,
-  users: Users,
-  tag: Tag,
-  "layout-dashboard": LayoutDashboard,
-  "triangle-alert": TriangleAlert,
-  activity: Activity,
-  "chevron-up": ChevronUp,
-  "chevron-down": ChevronDown,
-  "clipboard-list": ClipboardList,
   "shopping-basket": ShoppingBasket,
   "shopping-cart": ShoppingCart,
-  briefcase: Briefcase,
   "briefcase-business": BriefcaseBusiness,
-  "refresh-cw": RefreshCw,
-  palette: Palette,
-  sparkles: Sparkles,
-  layers: Layers,
-  scan: Scan,
   lightbulb: Lightbulb,
-  flame: Flame,
-  zap: Zap,
-  plug: Plug,
   "battery-charging": BatteryCharging,
   laptop: Laptop,
   smartphone: Smartphone,
-  watch: Watch,
   headphones: Headphones,
   printer: Printer,
-  gamepad: Gamepad,
-  dumbbell: Dumbbell,
-  bike: Bike,
-  footprints: Footprints,
   book: Book,
-  "book-open": BookOpen,
-  folder: Folder,
-  file: File,
-  "pencil-ruler": PencilRuler,
-  "pen-tool": PenTool,
   wrench: Wrench,
-  "key-round": KeyRound,
-  "credit-card": CreditCard,
   "heart-pulse": HeartPulse,
-  stethoscope: Stethoscope,
+  tag: Tag,
 };
 
 export interface IconOption {
@@ -354,6 +222,7 @@ export const ICON_OPTIONS: IconOption[] = [
   { value: "store", label: "Tienda", group: "Contenedores" },
   { value: "shopping-cart", label: "Carrito", group: "Varios" },
   { value: "shopping-basket", label: "Canasta", group: "Varios" },
+  { value: "briefcase-business", label: "Oficina", group: "Varios" },
   { value: "lightbulb", label: "Bombilla", group: "Varios" },
   { value: "battery-charging", label: "Batería", group: "Varios" },
   { value: "printer", label: "Impresora", group: "Varios" },

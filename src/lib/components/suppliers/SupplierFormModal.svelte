@@ -50,7 +50,7 @@
   });
 
   const formSnapshot = () => JSON.stringify({ name, contactDrafts, notes });
-  const initialSnapshot = $state(formSnapshot());
+  const initialSnapshot = formSnapshot();
   const dirty = $derived(formSnapshot() !== initialSnapshot);
 
   const validation = $derived(!name.trim() ? "El nombre es obligatorio." : "");

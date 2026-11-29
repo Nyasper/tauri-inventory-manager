@@ -287,12 +287,6 @@
     padding: 0.5rem 0.25rem;
   }
 
-  .stepper .step-input::-webkit-outer-spin-button,
-  .stepper .step-input::-webkit-inner-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-  }
-
   .stepper-error {
     margin-top: 0.375rem;
     font-size: 0.75rem;

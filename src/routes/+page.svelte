@@ -28,10 +28,10 @@
     ArrowUpFromLine,
   } from "@lucide/svelte";
 
-  productsService.load();
-  movementsService.load({});
-
   const PANEL_ITEM_LIMIT = 10;
+
+  productsService.load();
+  movementsService.load({ pageSize: PANEL_ITEM_LIMIT });
 
   function getProductStockStatus(product: Product) {
     return resolveProductStockStatus(
@@ -114,7 +114,7 @@
     <button
       onclick={() => {
         productsService.load();
-        movementsService.load({});
+        movementsService.load({ pageSize: PANEL_ITEM_LIMIT });
         suppliersService.load();
       }}
     >

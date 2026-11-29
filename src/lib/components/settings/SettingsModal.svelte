@@ -6,6 +6,7 @@
   import Select from "#lib/components/ui/Select.svelte";
   import type { SelectOption } from "#lib/components/ui/select-option.js";
   import Button from "#lib/components/ui/Button.svelte";
+  import CategoryIcon from "#lib/components/ui/CategoryIcon.svelte";
   import CategoryEditor from "#lib/components/categories/CategoryEditor.svelte";
   import AdminPasswordModal from "#lib/components/settings/AdminPasswordModal.svelte";
   import { ICONS, type IconName } from "#lib/icons.js";
@@ -335,18 +336,8 @@
       {:else}
         <ul class="cats">
           {#each categoriesService.items as category (category.id)}
-            {const Icon =
-              category.icon && category.icon in ICONS
-                ? ICONS[category.icon as IconName]
-                : ICONS.box}
             <li class="cat">
-              <span
-                class="cat-tile"
-                style:background={category.color ?? "var(--surface-2)"}
-                style:color={category.color ? "#ffffff" : "var(--text-muted)"}
-              >
-                <Icon size={16} />
-              </span>
+              <CategoryIcon icon={category.icon} color={category.color} size={30} />
               <span class="cat-name" title={category.name}>{category.name}</span>
               <div class="cat-actions">
                 <button
@@ -534,16 +525,6 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     background: var(--surface);
-  }
-
-  .cat-tile {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 30px;
-    height: 30px;
-    border-radius: var(--radius-sm);
-    flex-shrink: 0;
   }
 
   .cat-name {
