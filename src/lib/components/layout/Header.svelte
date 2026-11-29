@@ -1,8 +1,9 @@
 <script lang="ts">
   import { page } from "$app/state";
   import { afterNavigate } from "$app/navigation";
-  import { Sun, Moon, ArrowLeft, ArrowRight } from "@lucide/svelte";
+  import { Sun, Moon, ArrowLeft, ArrowRight, Search } from "@lucide/svelte";
   import { themeService } from "#lib/services/theme.service.svelte.js";
+  import { openPalette } from "#lib/services/keybindings.service.js";
   import { PAGE_TITLES } from "#lib/navigation.js";
 
   const title = $derived.by(() => {
@@ -81,6 +82,17 @@
 
   <div class="actions">
     <button
+      class="palette-btn"
+      type="button"
+      title="Búsqueda rápida (Ctrl + K)"
+      aria-label="Abrir búsqueda rápida"
+      onclick={openPalette}
+    >
+      <Search size={15} />
+      <span>Buscar…</span>
+      <kbd>Ctrl+K</kbd>
+    </button>
+    <button
       class="icon-btn"
       type="button"
       aria-label="Cambiar tema"
@@ -152,7 +164,42 @@
 
   .actions {
     display: flex;
-    gap: 0.375rem;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .palette-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 34px;
+    padding: 0 0.625rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+    cursor: pointer;
+    transition:
+      background-color 0.15s,
+      color 0.15s,
+      border-color 0.15s;
+  }
+
+  .palette-btn:hover {
+    background: var(--surface-3);
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+
+  .palette-btn kbd {
+    padding: 0.05rem 0.3rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface);
+    font-family: inherit;
+    font-size: 0.6875rem;
+    color: var(--text-muted);
   }
 
   .icon-btn {

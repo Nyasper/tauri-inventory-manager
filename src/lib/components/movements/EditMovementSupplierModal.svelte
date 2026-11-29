@@ -64,7 +64,14 @@
   isBusy={saving}
   width="sm"
 >
-  <div class="edit-supplier-form">
+  <form
+    id="edit-movement-supplier-form"
+    class="edit-supplier-form"
+    onsubmit={(e) => {
+      e.preventDefault();
+      void saveSupplier();
+    }}
+  >
     <div class="summary">
       <div class="summary-row">
         <span class="label">Producto:</span>
@@ -94,13 +101,13 @@
     {#if error}
       <p role="alert" class="error">{error}</p>
     {/if}
-  </div>
+  </form>
 
   {#snippet footer()}
     <Button variant="secondary" disabled={saving} onclick={() => modalService.requestClose()}>
       Cancelar
     </Button>
-    <Button disabled={saving || !dirty} onclick={saveSupplier}>
+    <Button type="submit" form="edit-movement-supplier-form" disabled={saving || !dirty}>
       {saving ? "Guardando…" : "Guardar cambios"}
     </Button>
   {/snippet}

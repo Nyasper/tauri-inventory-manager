@@ -13,6 +13,7 @@
     onclick,
     ariaLabel,
     title,
+    form,
   }: {
     children?: Snippet;
     variant?: "primary" | "secondary" | "ghost" | "danger";
@@ -23,11 +24,13 @@
     onclick?: (event: MouseEvent) => void;
     ariaLabel?: string;
     title?: string;
+    form?: string;
   } = $props();
 </script>
 
 <button
   {type}
+  {form}
   {disabled}
   class={["btn", `btn-${variant}`, `btn-${size}`, { "icon-only": !children }]}
   {onclick}

@@ -1,11 +1,18 @@
 import { goto } from "$app/navigation";
+import { page } from "$app/state";
 import HelpModal from "#lib/components/help/HelpModal.svelte";
 import SettingsModal from "#lib/components/settings/SettingsModal.svelte";
+import CommandPaletteModal from "#lib/components/ui/CommandPaletteModal.svelte";
+import ProductFormModal from "#lib/components/products/ProductFormModal.svelte";
+import MovementFormModal from "#lib/components/movements/MovementFormModal.svelte";
+import SupplierFormModal from "#lib/components/suppliers/SupplierFormModal.svelte";
 import { modalService } from "#lib/services/modal.service.svelte.js";
 import { themeService } from "#lib/services/theme.service.svelte.js";
 import type { AnyComponent } from "#lib/types.js";
 
 type ShortcutId =
+  | "palette"
+  | "new-record"
   | "help"
   | "settings"
   | "theme"
@@ -30,6 +37,20 @@ export interface Shortcut {
 }
 
 const SHORTCUTS: Shortcut[] = [
+  {
+    id: "palette",
+    keys: "Ctrl + K",
+    description: "Abrir o cerrar la búsqueda rápida global",
+    combo: { key: "k", ctrl: true },
+    requiresNoOpenModals: false,
+  },
+  {
+    id: "new-record",
+    keys: "Ctrl + N",
+    description: "Nuevo registro según la vista activa (producto, movimiento o proveedor)",
+    combo: { key: "n", ctrl: true },
+    requiresNoOpenModals: true,
+  },
   {
     id: "help",
     keys: "F1",
@@ -93,12 +114,33 @@ function findOpenModalId(component: AnyComponent): number | null {
   return entry ? entry.id : null;
 }
 
+export function openPalette(): void {
+  modalService.open(CommandPaletteModal);
+}
+
 export function openHelp(): void {
   modalService.open(HelpModal, { shortcuts: SHORTCUTS });
 }
 
 export function openSettings(): void {
   modalService.open(SettingsModal);
+}
+
+function togglePalette(): void {
+  const id = findOpenModalId(CommandPaletteModal);
+  if (id === null) openPalette();
+  else void modalService.requestClose(id);
+}
+
+function openContextualNew(): void {
+  const path = page.url.pathname;
+  if (path.startsWith("/products")) {
+    modalService.open(ProductFormModal);
+  } else if (path.startsWith("/suppliers")) {
+    modalService.open(SupplierFormModal);
+  } else {
+    modalService.open(MovementFormModal);
+  }
 }
 
 function toggleHelp(): void {
@@ -123,6 +165,8 @@ function navigateToView(id: ShortcutId): void {
 }
 
 const ACTIONS: Record<ShortcutId, () => void> = {
+  palette: togglePalette,
+  "new-record": openContextualNew,
   help: toggleHelp,
   settings: toggleSettings,
   theme: toggleTheme,

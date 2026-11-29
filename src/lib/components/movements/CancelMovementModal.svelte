@@ -39,17 +39,25 @@
   hasUnsavedChanges={dirty}
   isBusy={saving}
 >
-  <p>
-    Se revertirá el stock de {movement.product_name}. El movimiento y el motivo permanecerán en el
-    historial.
-  </p>
-  <Textarea label="Motivo obligatorio" bind:value={reason} />
-  {#if error}<p role="alert" class="error">{error}</p>{/if}
+  <form
+    id="cancel-movement-form"
+    onsubmit={(e) => {
+      e.preventDefault();
+      void cancelMovement();
+    }}
+  >
+    <p>
+      Se revertirá el stock de {movement.product_name}. El movimiento y el motivo permanecerán en el
+      historial.
+    </p>
+    <Textarea label="Motivo obligatorio" bind:value={reason} />
+    {#if error}<p role="alert" class="error">{error}</p>{/if}
+  </form>
   {#snippet footer()}
     <Button variant="secondary" disabled={saving} onclick={() => modalService.requestClose()}>
       Volver
     </Button>
-    <Button disabled={!canSave} onclick={cancelMovement}>
+    <Button type="submit" form="cancel-movement-form" disabled={!canSave}>
       {saving ? "Anulando…" : "Anular movimiento"}
     </Button>
   {/snippet}

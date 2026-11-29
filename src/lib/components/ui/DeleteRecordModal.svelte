@@ -71,7 +71,13 @@
     <Button variant="secondary" disabled={deleting} onclick={() => modalService.requestClose()}>
       Cancelar
     </Button>
-    <Button variant="danger" icon={Trash} disabled={!canDelete} onclick={confirmDeletion}>
+    <Button
+      type="submit"
+      form="delete-record-form"
+      variant="danger"
+      icon={Trash}
+      disabled={!canDelete}
+    >
       {deleting ? "Eliminando…" : "Eliminar definitivamente"}
     </Button>
   {/snippet}

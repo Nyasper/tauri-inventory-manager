@@ -308,7 +308,14 @@
   isBusy={saving}
   width="md"
 >
-  <div class="form">
+  <form
+    id="movement-form"
+    class="form"
+    onsubmit={(e) => {
+      e.preventDefault();
+      void save();
+    }}
+  >
     <SearchableSelect
       label="Producto"
       bind:value={productId}
@@ -400,13 +407,13 @@
     {#if error}
       <p class="error" role="alert">{error}</p>
     {/if}
-  </div>
+  </form>
 
   {#snippet footer()}
     <Button variant="secondary" disabled={saving} onclick={() => modalService.requestClose()}>
       Cancelar
     </Button>
-    <Button disabled={!canSave} onclick={save}>
+    <Button type="submit" form="movement-form" disabled={!canSave}>
       {saving ? "Registrando…" : "Registrar"}
     </Button>
   {/snippet}

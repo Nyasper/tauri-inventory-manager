@@ -232,6 +232,7 @@
   width="lg"
 >
   <form
+    id="product-form"
     class="form"
     onsubmit={(e) => {
       e.preventDefault();
@@ -411,7 +412,7 @@
     <Button variant="secondary" disabled={saving} onclick={() => modalService.requestClose()}>
       Cancelar
     </Button>
-    <Button disabled={!canSave} onclick={save}>
+    <Button type="submit" form="product-form" disabled={!canSave}>
       {saving ? "Guardando…" : initialProduct ? "Guardar" : "Crear"}
     </Button>
   {/snippet}
