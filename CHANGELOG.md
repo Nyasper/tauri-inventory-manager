@@ -6,6 +6,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- CSV export for the products catalog (active or archived) and filtered movement history via native save dialogs, using RFC 4180 escaping, UTF-8 BOM for direct Excel compatibility, and atomic temporary-file writes (`export_products_csv` and `export_movements_csv`).
+- "Limpiar filtros" button and inverted date-range warning (`Desde > Hasta`) in the movements view.
+- Keyword-based content search in the in-app user manual (`HelpModal`), so searching terms such as "respaldo", "contraseña", "anular", or "factor" matches the relevant sections.
+- Enter-key form submission across modal forms (`ProductFormModal`, `SupplierFormModal`, `CategoryEditor`, `DeleteRecordModal`, `DeleteMovementsModal`, `AdminPasswordModal`).
+
+### Changed
+
+- Split the monolithic Rust `inventory.rs` module into focused submodules (`inventory/{mod,db,products,catalog,movements,settings,backup,tests}.rs`) with no API changes.
+- Added a partial SQLite index (`movements_empty_search`) on `movements(id) WHERE search_text = ''` to avoid full-table scans on startup once historical rows are indexed.
+- Switched list services (`productsService`, `movementsService`, `suppliersService`, `categoriesService`, `ArchivedList`) to `$state.raw`, precomputed normalized product search strings, and limited the Dashboard's initial movements query to 10 items.
+- Pruned unused UI icons from the category icon registry (`src/lib/icons.ts`), removed dead CSS/config/code (`input[type="number"]` rules, unreachable supplier archive branch, unused `?sort=status` parameter, redundant ESLint override), and reused `<CategoryIcon>` in `SettingsModal`.
+- Unified supplier editing in `MovementDetailModal` to the inline editor, disabled "Guardar límites globales" in `SettingsModal` when unchanged, formatted counters consistently with `formatNumber`, improved `DataTable` sort button `aria-label` text in Spanish, and added `Cmd` (`metaKey`) shortcut support on macOS.
+
+### Fixed
+
+- Scoped `:global(.chevron)`, `:global(.search-icon)`, and `:global(.check-icon)` selectors in `Select` and `SearchableSelect` so `Select`'s absolute positioning no longer leaks into `SearchableSelect`.
+- Fixed a Svelte 5 `$effect` dependency conflict and uncleared `setTimeout` in `SearchableSelect` that reset keyboard highlight while typing.
+- Kept `DataTable` mounted during background reloads on the products and suppliers pages (displaying an "Actualizando…" indicator instead of resetting pagination and scroll).
+- Fixed `save_settings_db` to upsert all settings keys (`INSERT ... ON CONFLICT DO UPDATE`), preventing failures on restored or migrated databases missing default rows.
+- Fixed `ensure_positive_quantity` floating-point tolerance so valid 6-decimal quantities near the 1,000,000,000 upper bound are no longer falsely rejected.
+- Allowed swapping names between existing presentations in a single `save_product` edit without triggering `UNIQUE(product_id, name_key)` collisions.
+- Guarded `MovementDetailModal` with `hasUnsavedChanges` / `isBusy` during inline supplier editing, propagated `saving` busy state in `CategoryFormModal`, and prevented a false unsaved-changes prompt in `MovementFormModal` when `suppliersService` resolves after `getPresentations`.
+- Replaced the nonexistent `"monitor"` category icon in `seed.sql` with `"laptop"`, added missing toolbar spacing on the suppliers page, and corrected outdated icon/count descriptions in `HelpModal`.
+
 ## [2.2.0] - 2026-10-25
 
 This release also includes the fixes from 2.0.1 and 2.1.0, which were not published as separate GitHub releases.
