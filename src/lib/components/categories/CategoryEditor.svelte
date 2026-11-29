@@ -8,15 +8,16 @@
 
   let {
     draft = $bindable(),
+    saving = $bindable(false),
     onSaved,
     onCancel,
   }: {
     draft: CategoryDraft;
+    saving?: boolean;
     onSaved?: (id: number) => void;
     onCancel: () => void;
   } = $props();
 
-  let saving = $state(false);
   let error = $state("");
 
   const canSave = $derived(draft.name.trim() !== "" && !saving);

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { ChevronDown, Search, Check, X } from "@lucide/svelte";
   import type { SelectOption } from "#lib/components/ui/select-option.js";
   import { normalizeSearch } from "#lib/utils/search.js";
@@ -65,16 +65,15 @@
 
   const selectedOption = $derived(options.find((opt) => opt.value === value));
 
-  const filteredOptions = $derived(
-    searchQuery.trim() === ""
-      ? options
-      : options.filter((opt) => {
-          const normQuery = normalizeSearch(searchQuery);
-          const normLabel = normalizeSearch(opt.label);
-          const normSub = opt.sublabel ? normalizeSearch(opt.sublabel) : "";
-          return normLabel.includes(normQuery) || normSub.includes(normQuery);
-        }),
-  );
+  const filteredOptions = $derived.by(() => {
+    const normQuery = normalizeSearch(searchQuery);
+    if (!normQuery) return options;
+    return options.filter((opt) => {
+      const normLabel = normalizeSearch(opt.label);
+      const normSub = opt.sublabel ? normalizeSearch(opt.sublabel) : "";
+      return normLabel.includes(normQuery) || normSub.includes(normQuery);
+    });
+  });
 
   $effect(() => {
     // Escuchar cambios en la búsqueda para resetear el índice resaltado
@@ -83,18 +82,24 @@
   });
 
   $effect(() => {
-    if (isOpen) {
-      setTimeout(() => {
-        searchInput?.focus();
-      }, 20);
-
-      const idx = filteredOptions.findIndex((opt) => opt.value === value);
-      if (idx >= 0) {
-        highlightedIndex = idx;
-      }
-    } else {
+    if (!isOpen) {
       searchQuery = "";
+      return;
     }
+
+    let cancelled = false;
+    void tick().then(() => {
+      if (!cancelled) searchInput?.focus();
+    });
+
+    untrack(() => {
+      const idx = filteredOptions.findIndex((opt) => opt.value === value);
+      highlightedIndex = idx >= 0 ? idx : 0;
+    });
+
+    return () => {
+      cancelled = true;
+    };
   });
 
   $effect(() => {
@@ -395,7 +400,7 @@
     background: var(--surface-3);
   }
 
-  :global(.chevron) {
+  .searchable-select :global(.chevron) {
     color: var(--text-muted);
     transition: transform 0.15s ease;
   }
@@ -442,7 +447,7 @@
     flex-shrink: 0;
   }
 
-  :global(.search-icon) {
+  .search-wrap :global(.search-icon) {
     position: absolute;
     left: 0.875rem;
     color: var(--text-muted);
@@ -534,7 +539,7 @@
     color: var(--text-muted);
   }
 
-  :global(.check-icon) {
+  .option-item :global(.check-icon) {
     color: var(--primary);
     flex-shrink: 0;
     margin-left: 0.5rem;

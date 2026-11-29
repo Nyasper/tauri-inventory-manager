@@ -42,7 +42,7 @@ INSERT INTO movements(product_id,type,quantity,presentation_id,presentation_name
 -- Datos adicionales para poblar la aplicación con un inventario más realista.
 INSERT INTO categories(id,name,name_key,color,icon) VALUES
   (5,'Oficina','oficina','#f59e0b','briefcase-business'),
-  (6,'Tecnología','tecnología','#ef4444','monitor'),
+  (6,'Tecnología','tecnología','#ef4444','laptop'),
   (7,'Snacks','snacks','#ec4899','cookie'),
   (8,'Cocina','cocina','#0ea5e9','utensils');
 

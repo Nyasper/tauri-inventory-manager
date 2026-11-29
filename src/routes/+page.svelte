@@ -116,8 +116,10 @@
         productsService.load();
         movementsService.load({});
         suppliersService.load();
-      }}>Reintentar</button
-    >{/if}
+      }}
+    >
+      Reintentar
+    </button>{/if}
   <section class="stats">
     {#each stats as stat (stat.label)}
       {const Icon = stat.icon}
@@ -157,9 +159,10 @@
               </span>
               <span class="row-name" title={product.name}>{product.name}</span>
               <span class="row-meta">
-                <span class="row-stock"
-                  >{formatNumber(product.stock)} {product.base_presentation_name}</span
-                >
+                <span class="row-stock">
+                  {formatNumber(product.stock)}
+                  {product.base_presentation_name}
+                </span>
                 <StockBadge
                   status={getProductStockStatus(product)}
                   title={product.stock_low_threshold != null &&
@@ -191,9 +194,9 @@
               onclick={() => modalService.open(MovementDetailModal, { movement })}
             >
               {#if movement.cancelled_at}
-                <Badge fixedWidth background="var(--surface-3)" textColor="var(--text-muted)"
-                  >Anulado</Badge
-                >
+                <Badge fixedWidth background="var(--surface-3)" textColor="var(--text-muted)">
+                  Anulado
+                </Badge>
               {/if}
               {#if movement.type === "in"}
                 <Badge fixedWidth background="var(--success)" textColor="#ffffff">
@@ -208,9 +211,10 @@
                 {movement.product_name ?? "—"}
               </span>
               <span class="row-meta">
-                <span class="row-stock"
-                  >{formatNumber(movement.quantity)} {movement.presentation_name}</span
-                >
+                <span class="row-stock">
+                  {formatNumber(movement.quantity)}
+                  {movement.presentation_name}
+                </span>
                 <span class="row-date">{formatDateTime(movement.created_at)}</span>
               </span>
             </button>

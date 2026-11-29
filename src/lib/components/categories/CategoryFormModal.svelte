@@ -8,6 +8,7 @@
 
   const initialDraft = newCategoryDraft();
   let draft = $state<CategoryDraft>(newCategoryDraft());
+  let saving = $state(false);
 
   const dirty = $derived(JSON.stringify(draft) !== JSON.stringify(initialDraft));
 
@@ -21,7 +22,13 @@
   title="Nueva categoría"
   onClose={() => modalService.close()}
   hasUnsavedChanges={dirty}
+  isBusy={saving}
   width="md"
 >
-  <CategoryEditor bind:draft onSaved={handleSaved} onCancel={() => modalService.requestClose()} />
+  <CategoryEditor
+    bind:draft
+    bind:saving
+    onSaved={handleSaved}
+    onCancel={() => modalService.requestClose()}
+  />
 </Modal>

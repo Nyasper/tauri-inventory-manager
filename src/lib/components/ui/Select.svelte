@@ -81,7 +81,7 @@
     box-shadow: 0 0 0 3px var(--primary-soft);
   }
 
-  :global(.chevron) {
+  .wrap :global(.chevron) {
     position: absolute;
     right: 0.625rem;
     pointer-events: none;

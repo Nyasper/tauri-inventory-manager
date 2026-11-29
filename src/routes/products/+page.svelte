@@ -231,13 +231,13 @@
 
 <div class="toolbar">
   <label><input type="checkbox" bind:checked={archivedList.showingArchived} /> Archivados</label>
-  <label
-    ><input
+  <label>
+    <input
       type="checkbox"
       checked={stockFilter === "low"}
       onchange={(e) => setStockFilter(e.currentTarget.checked ? "low" : "")}
-    /> Stock bajo / agotado</label
-  >
+    /> Stock bajo / agotado
+  </label>
   {#if targetId}<Button variant="secondary" onclick={clearTarget}>Ver todos</Button>{/if}
   <div class="search">
     <Search size={16} />
@@ -259,14 +259,18 @@
   <Button icon={Plus} onclick={openNew}>Nuevo producto</Button>
 </div>
 
-<div class="products">
+<div class={["products", { updating: activeLoading }]}>
+  {#if activeLoading && sourceItems.length > 0}
+    <span class="updating-label" role="status">Actualizando…</span>
+  {/if}
   {#if activeError}<p class="error" role="alert">{activeError}</p>
     <Button
       onclick={() =>
         archivedList.showingArchived ? archivedList.reload() : productsService.load()}
-      >Reintentar</Button
     >
-  {:else if activeLoading}<p role="status">Cargando productos…</p>
+      Reintentar
+    </Button>
+  {:else if activeLoading && sourceItems.length === 0}<p role="status">Cargando productos…</p>
   {:else if sourceItems.length === 0}
     {#if archivedList.showingArchived}
       <EmptyState
@@ -443,8 +447,27 @@
   }
 
   .products {
+    position: relative;
     display: flex;
     flex-direction: column;
+  }
+
+  .products.updating {
+    cursor: progress;
+  }
+
+  .updating-label {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.75rem;
+    z-index: 2;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text-muted);
+    box-shadow: var(--shadow-sm);
+    font-size: 0.75rem;
   }
 
   .actions {

@@ -265,9 +265,9 @@
         </div>
       </div>
       <div class="section-action">
-        <Button size="sm" disabled={!thresholdsValid} onclick={saveThresholds}
-          >Guardar límites globales</Button
-        >
+        <Button size="sm" disabled={!thresholdsValid} onclick={saveThresholds}>
+          Guardar límites globales
+        </Button>
       </div>
       {#if !thresholdsValid}
         <p class="validation" role="status">

@@ -32,16 +32,60 @@
     title: string;
     icon: typeof BookOpen;
     badge?: string;
+    keywords: string;
   }
 
   const SECTIONS: SectionMeta[] = [
-    { id: "general", title: "Visión General", icon: BookOpen },
-    { id: "dashboard", title: "Dashboard", icon: LayoutDashboard },
-    { id: "products", title: "Productos y Stock", icon: Boxes },
-    { id: "movements", title: "Movimientos", icon: ArrowLeftRight },
-    { id: "suppliers", title: "Proveedores", icon: Truck },
-    { id: "settings", title: "Configuración", icon: Settings },
-    { id: "faq", title: "Preguntas Frecuentes", icon: CircleHelp, badge: "FAQ" },
+    {
+      id: "general",
+      title: "Visión General",
+      icon: BookOpen,
+      keywords:
+        "introduccion local sqlite inventory.db privacidad atajos teclado f1 ctrl barra lateral sidebar cabecera tema oscuro claro cambios sin guardar",
+    },
+    {
+      id: "dashboard",
+      title: "Dashboard",
+      icon: LayoutDashboard,
+      keywords:
+        "panel control kpi indicadores tarjetas stock por agotarse movimientos recientes accesos rapidos resumen",
+    },
+    {
+      id: "products",
+      title: "Productos y Stock",
+      icon: Boxes,
+      keywords:
+        "catalogo presentaciones factores conversion unidad base stock bajo medio alto sin stock alertas limites personalizados archivar eliminar duplicados paginacion exportar csv",
+    },
+    {
+      id: "movements",
+      title: "Movimientos",
+      icon: ArrowLeftRight,
+      keywords:
+        "entradas salidas ajustes inventario motivo notas anulacion anular eliminar lote purgar historial filtros fechas paginacion fracciones decimales proveedor exportar csv",
+    },
+    {
+      id: "suppliers",
+      title: "Proveedores",
+      icon: Truck,
+      keywords:
+        "fabricantes distribuidores contactos telefono email whatsapp observaciones archivar restaurar eliminar entradas",
+    },
+    {
+      id: "settings",
+      title: "Configuración",
+      icon: Settings,
+      keywords:
+        "ajustes limites globales color acento tema vista por defecto movimientos por pagina categorias iconos copias seguridad backup respaldo restaurar contraseña administrador",
+    },
+    {
+      id: "faq",
+      title: "Preguntas Frecuentes",
+      icon: CircleHelp,
+      badge: "FAQ",
+      keywords:
+        "duplicado ya existe archivado factor conversion bloquear archivar stock cero anular entrada eliminar historial trasladar computadora respaldo",
+    },
   ];
 
   let { shortcuts = [] }: { shortcuts?: Shortcut[] } = $props();
@@ -56,6 +100,7 @@
     return SECTIONS.filter((s) => {
       if (normalizeSearch(s.title).includes(q)) return true;
       if (normalizeSearch(s.id).includes(q)) return true;
+      if (s.keywords.includes(q)) return true;
       return false;
     });
   });
@@ -130,10 +175,11 @@
                 <h3>Almacenamiento 100% Local</h3>
               </div>
               <p>
-                Toda la información se almacena localmente en su equipo en el archivo <code
-                  >inventory.db</code
-                >. No depende de servidores externos ni sube información a la nube, garantizando
-                máxima privacidad y funcionamiento ininterrumpido sin conexión a internet.
+                Toda la información se almacena localmente en su equipo en el archivo <code>
+                  inventory.db
+                </code>. No depende de servidores externos ni sube información a la nube,
+                garantizando máxima privacidad y funcionamiento ininterrumpido sin conexión a
+                internet.
               </p>
             </div>
           </div>
@@ -191,9 +237,9 @@
                 </li>
                 <li>
                   <strong>macOS:</strong>
-                  <code
-                    >~/Library/Application Support/com.herre.tauri-inventory-manager/inventory.db</code
-                  >
+                  <code>
+                    ~/Library/Application Support/com.herre.tauri-inventory-manager/inventory.db
+                  </code>
                 </li>
               </ul>
               Puedes crear copias de seguridad en cualquier momento desde
@@ -213,15 +259,15 @@
           <div class="card-grid">
             <div class="kpi-demo tone-primary">
               <span class="kpi-title">Productos</span>
-              <span class="kpi-desc"
-                >Total de productos activos en el catálogo. Clic para ir al listado.</span
-              >
+              <span class="kpi-desc">
+                Total de productos activos en el catálogo. Clic para ir al listado.
+              </span>
             </div>
             <div class="kpi-demo tone-danger">
               <span class="kpi-title">Stock bajo / agotado</span>
-              <span class="kpi-desc"
-                >Artículos en nivel crítico o sin stock. Clic para prefiltrar la lista.</span
-              >
+              <span class="kpi-desc">
+                Artículos en nivel crítico o sin stock. Clic para prefiltrar la lista.
+              </span>
             </div>
             <div class="kpi-demo tone-primary">
               <span class="kpi-title">Movimientos</span>
@@ -249,9 +295,9 @@
 
           <h3>Accesos Rápidos Inferiores</h3>
           <p>
-            Al pie del Dashboard dispones de tres botones de acción inmediata: <em
-              >Nuevo producto</em
-            >,
+            Al pie del Dashboard dispones de tres botones de acción inmediata: <em>
+              Nuevo producto
+            </em>,
             <em>Registrar movimiento</em> y <em>Nuevo proveedor</em>.
           </p>
         </div>
@@ -354,7 +400,7 @@
             Al pasar el cursor sobre un producto dispones de accesos para:
             <code>+</code> registrar una entrada directa, <code>−</code> registrar una salida con el
             producto preseleccionado, <code>Movimientos</code> para ver su historial,
-            <code>Lápiz</code> para editar y <code>Papelera</code> para archivar (si el stock es
+            <code>Lápiz</code> para editar y <code>Archivar</code> para archivar (si el stock es
             cero). En la vista <em>"Archivados"</em>, cada fila ofrece <em>"Restaurar"</em> y el icono
             de papelera para eliminarlo definitivamente.
           </p>
@@ -427,9 +473,9 @@
 
           <h3>Ficha de Detalle</h3>
           <p>
-            Haz clic sobre cualquier movimiento (en el historial o en <em
-              >"Movimientos recientes"</em
-            >
+            Haz clic sobre cualquier movimiento (en el historial o en <em>
+              "Movimientos recientes"
+            </em>
             del Dashboard) para abrir su ficha completa: tipo y estado, producto, presentación y factor,
             cantidad y equivalencia en unidades base, proveedor, fecha, motivo del ajuste, notas completas
             y datos de la anulación si corresponde. Desde la ficha puedes ver el historial del producto
@@ -440,10 +486,10 @@
           <div class="tip-box">
             <Info size={18} />
             <div>
-              Si se cometió un error, pulsa el icono de papelera en la tabla para <strong
-                >Anular</strong
-              >. Deberás ingresar un motivo de anulación obligatorio. El sistema revertirá el stock
-              de forma atómica y mantendrá el registro original para fines de auditoría.
+              Si se cometió un error, pulsa el icono de deshacer en la tabla para <strong>
+                Anular
+              </strong>. Deberás ingresar un motivo de anulación obligatorio. El sistema revertirá
+              el stock de forma atómica y mantendrá el registro original para fines de auditoría.
               <br />
               Como excepción de mantenimiento, un administrador puede purgar el historial en lote desde
               el botón <em>"Eliminar movimientos"</em> al pie de la tabla: por cantidad (más recientes
@@ -543,9 +589,9 @@
             <div class="info-card">
               <h3>Color de Acento</h3>
               <p>
-                Elige entre 7 temas visuales diseñados profesionalmente: <em
-                  >Azul, Violeta, Esmeralda, Ámbar, Rosa, Teal o Gris</em
-                >. La preferencia se guarda de inmediato.
+                Elige entre 7 temas visuales diseñados profesionalmente: <em>
+                  Azul, Violeta, Esmeralda, Ámbar, Rosa, Teal o Gris
+                </em>. La preferencia se guarda de inmediato.
               </p>
             </div>
 
@@ -560,9 +606,9 @@
             <div class="info-card">
               <h3>Movimientos por Página</h3>
               <p>
-                Elige cuántos movimientos se muestran en cada página del historial: <em
-                  >25, 50, 100 o 200</em
-                > (por defecto 50). Se guarda al instante y se conserva en los respaldos.
+                Elige cuántos movimientos se muestran en cada página del historial: <em>
+                  25, 50, 100 o 200
+                </em> (por defecto 50). Se guarda al instante y se conserva en los respaldos.
               </p>
             </div>
 
@@ -570,7 +616,7 @@
               <h3>Categorías</h3>
               <p>
                 Personaliza el catálogo de categorías con colores distintivos y un catálogo de más
-                de 60 iconos. Al eliminar una categoría, sus productos pasan a "Sin categoría" sin
+                de 50 iconos. Al eliminar una categoría, sus productos pasan a "Sin categoría" sin
                 perderse.
               </p>
             </div>
@@ -613,9 +659,9 @@
 
           <div class="faq-list">
             <details class="faq-item" open>
-              <summary
-                >¿Por qué el sistema dice que un producto "ya existe" si no lo veo en la lista?</summary
-              >
+              <summary>
+                ¿Por qué el sistema dice que un producto "ya existe" si no lo veo en la lista?
+              </summary>
               <div class="faq-body">
                 Probablemente ese producto fue <strong>archivado</strong> anteriormente. Para
                 recuperarlo, ve a la sección <em>Productos</em>, activa la casilla
@@ -627,15 +673,15 @@
             </details>
 
             <details class="faq-item">
-              <summary
-                >¿Por qué no puedo cambiar el factor de conversión o la unidad base de un producto?</summary
-              >
+              <summary>
+                ¿Por qué no puedo cambiar el factor de conversión o la unidad base de un producto?
+              </summary>
               <div class="faq-body">
                 Porque el producto ya posee movimientos asentados en su historial. Alterar un factor
                 retroactivamente falsearía los cálculos y saldos de las compras y salidas
-                anteriores. Si el fabricante cambió el formato de empaque, añade una <strong
-                  >nueva presentación</strong
-                >
+                anteriores. Si el fabricante cambió el formato de empaque, añade una <strong>
+                  nueva presentación
+                </strong>
                 (ej. "Caja x 10") y utiliza esa nueva presentación a partir de ese momento.
               </div>
             </details>
@@ -643,21 +689,21 @@
             <details class="faq-item">
               <summary>¿Por qué el botón de archivar producto está deshabilitado?</summary>
               <div class="faq-body">
-                Por seguridad contable, un producto <strong
-                  >solo se puede archivar si su stock es exactamente 0</strong
-                >. Esto evita que quede mercadería física olvidada en el almacén sin control.
-                Realiza una Salida o un Ajuste de inventario para llevar el stock a cero y el botón
-                de archivar se habilitará al instante.
+                Por seguridad contable, un producto <strong>
+                  solo se puede archivar si su stock es exactamente 0
+                </strong>. Esto evita que quede mercadería física olvidada en el almacén sin
+                control. Realiza una Salida o un Ajuste de inventario para llevar el stock a cero y
+                el botón de archivar se habilitará al instante.
               </div>
             </details>
 
             <details class="faq-item">
-              <summary
-                >¿Puedo eliminar un movimiento si me equivoqué en la cantidad o producto?</summary
-              >
+              <summary>
+                ¿Puedo eliminar un movimiento si me equivoqué en la cantidad o producto?
+              </summary>
               <div class="faq-body">
                 Lo correcto es <strong>Anular el movimiento</strong> haciendo clic en el icono de
-                papelera en la tabla de Movimientos e ingresando el motivo; el stock se revertirá
+                deshacer en la tabla de Movimientos e ingresando el motivo; el stock se revertirá
                 automáticamente y podrás asentar el movimiento correcto. Si necesitas purgar el
                 historial, un administrador puede usar el botón <em>"Eliminar movimientos"</em> al pie
                 de la tabla de Movimientos con contraseña: esa purga es irreversible y no modifica el
@@ -704,9 +750,9 @@
 
   {#snippet footer()}
     <div class="modal-footer-content">
-      <span class="footer-hint"
-        >Acceso rápido: presiona <strong>F1</strong> en cualquier momento para abrir o cerrar esta ayuda.</span
-      >
+      <span class="footer-hint">
+        Acceso rápido: presiona <strong>F1</strong> en cualquier momento para abrir o cerrar esta ayuda.
+      </span>
       <div class="footer-action">
         <Button variant="secondary" icon={Check} onclick={() => modalService.close()}>
           Entendido

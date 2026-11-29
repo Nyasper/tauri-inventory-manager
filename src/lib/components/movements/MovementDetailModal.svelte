@@ -13,7 +13,6 @@
   import Badge from "#lib/components/ui/Badge.svelte";
   import MovementTypeCell from "#lib/components/movements/MovementTypeCell.svelte";
   import CancelMovementModal from "#lib/components/movements/CancelMovementModal.svelte";
-  import EditMovementSupplierModal from "#lib/components/movements/EditMovementSupplierModal.svelte";
   import { formatDateTime, formatNumber } from "#lib/utils/format.js";
   import { ArrowLeftRight, Undo2, Pencil, Check, X } from "@lucide/svelte";
 
@@ -100,23 +99,21 @@
     modalService.close();
     modalService.open(CancelMovementModal, { movement });
   }
-
-  function openEditSupplierModal() {
-    modalService.close();
-    // La prop original puede estar desactualizada tras editar en línea.
-    modalService.open(EditMovementSupplierModal, {
-      movement: { ...movement, supplier_id: supplierId, supplier_name: supplierName },
-    });
-  }
 </script>
 
-<Modal title="Detalle del movimiento" onClose={() => modalService.close()} width="lg">
+<Modal
+  title="Detalle del movimiento"
+  onClose={() => modalService.close()}
+  hasUnsavedChanges={isEditingSupplier}
+  isBusy={isSavingSupplier}
+  width="lg"
+>
   <div class="detail">
     <div class="badges">
       <MovementTypeCell type={movement.type} />
-      <Badge background={statusStyle.background} textColor={statusStyle.textColor}
-        >{statusLabel}</Badge
-      >
+      <Badge background={statusStyle.background} textColor={statusStyle.textColor}>
+        {statusLabel}
+      </Badge>
       <span class="id">Movimiento #{movement.id}</span>
     </div>
 
@@ -240,15 +237,10 @@
         Ver movimientos del producto
       </Button>
     {/if}
-    {#if movement.type === "in" && !isCancelled}
-      <Button variant="secondary" icon={Pencil} onclick={openEditSupplierModal}>
-        Editar proveedor
-      </Button>
-    {/if}
     {#if !isCancelled}
       <Button variant="danger" icon={Undo2} onclick={cancelMovement}>Anular movimiento</Button>
     {/if}
-    <Button variant="secondary" onclick={() => modalService.close()}>Cerrar</Button>
+    <Button variant="secondary" onclick={() => modalService.requestClose()}>Cerrar</Button>
   {/snippet}
 </Modal>
 

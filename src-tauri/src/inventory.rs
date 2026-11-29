@@ -607,7 +607,8 @@ fn ensure_positive_quantity(value: f64) -> Result<(), CommandError> {
             "La cantidad y el factor deben ser positivos y como máximo 1.000 millones.",
         ));
     }
-    if value < 0.000001 || (value - (value * 1e6).round() / 1e6).abs() > 1e-10 {
+    let tol = 1e-10_f64.max(4.0 * f64::EPSILON * value);
+    if value < 0.000001 || (value - (value * 1e6).round() / 1e6).abs() > tol {
         return Err(CommandError::new(
             "invalid_decimals",
             "Se admiten hasta 6 decimales en cantidades, factores y conversiones.",
@@ -744,6 +745,19 @@ async fn save_product_db(db: &Db, input: ProductInput) -> Result<i64, CommandErr
         .execute(&mut *tx)
         .await
         .map_err(sqlx_error)?;
+    // Liberar temporalmente las claves de las presentaciones editadas evita
+    // colisiones de unicidad al intercambiar nombres entre presentaciones.
+    for p in &input.presentations {
+        if let Some(pid) = p.id {
+            sqlx::query("UPDATE presentations SET name_key=? WHERE id=? AND product_id=?")
+                .bind(format!("__tmp_rename_{pid}"))
+                .bind(pid)
+                .bind(id)
+                .execute(&mut *tx)
+                .await
+                .map_err(sqlx_error)?;
+        }
+    }
     let mut base = 0;
     for mut p in input.presentations {
         let (display, key) = normalize_name(&p.name)?;
@@ -1550,13 +1564,15 @@ async fn save_settings_db(
             ("stock_low_threshold", low),
             ("stock_medium_threshold", medium),
         ] {
-            let updated = sqlx::query("UPDATE settings SET value=? WHERE key=?")
-                .bind(value.to_string())
-                .bind(key)
-                .execute(&mut *tx)
-                .await
-                .map_err(sqlx_error)?
-                .rows_affected();
+            let updated = sqlx::query(
+                "INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            )
+            .bind(key)
+            .bind(value.to_string())
+            .execute(&mut *tx)
+            .await
+            .map_err(sqlx_error)?
+            .rows_affected();
             if updated != 1 {
                 return Err(CommandError::new(
                     "database_error",
@@ -1574,12 +1590,14 @@ async fn save_settings_db(
         if !["dashboard", "products", "movements", "suppliers"].contains(&view.as_str()) {
             return Err(CommandError::new("invalid_view", "Vista inválida."));
         }
-        let updated = sqlx::query("UPDATE settings SET value=? WHERE key='default_view'")
-            .bind(view)
-            .execute(&mut *tx)
-            .await
-            .map_err(sqlx_error)?
-            .rows_affected();
+        let updated = sqlx::query(
+            "INSERT INTO settings(key,value) VALUES('default_view',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        )
+        .bind(view)
+        .execute(&mut *tx)
+        .await
+        .map_err(sqlx_error)?
+        .rows_affected();
         if updated != 1 {
             return Err(CommandError::new(
                 "database_error",
@@ -4457,6 +4475,84 @@ mod tests {
             let settings = get_settings_db(&db).await.unwrap();
             assert_eq!(settings.stock_low_threshold, 5.0);
             assert_eq!(settings.stock_medium_threshold, 20.0);
+        });
+    }
+
+    #[test]
+    fn save_product_allows_swapping_presentation_names() {
+        tauri::async_runtime::block_on(async {
+            let db = connect(Path::new(":memory:")).await.unwrap();
+            let mut initial = product(None, "Botella", None);
+            initial.presentations.push(PresentationInput {
+                id: None,
+                name: "Pack".into(),
+                factor: 6.0,
+            });
+            let pid = save_product_db(&db, initial).await.unwrap();
+            let rows: Vec<(i64, String, f64)> = sqlx::query_as(
+                "SELECT id, name, factor FROM presentations WHERE product_id=? AND archived=0 ORDER BY factor ASC",
+            )
+            .bind(pid)
+            .fetch_all(&db)
+            .await
+            .unwrap();
+            assert_eq!(rows.len(), 2);
+
+            let mut swapped = product(Some(pid), "Botella", Some(rows[0].0));
+            swapped.presentations = vec![
+                PresentationInput {
+                    id: Some(rows[0].0),
+                    name: "Pack".into(),
+                    factor: 1.0,
+                },
+                PresentationInput {
+                    id: Some(rows[1].0),
+                    name: "Unidad".into(),
+                    factor: 6.0,
+                },
+            ];
+            save_product_db(&db, swapped).await.unwrap();
+
+            let updated: Vec<(i64, String)> = sqlx::query_as(
+                "SELECT id, name FROM presentations WHERE product_id=? AND archived=0 ORDER BY factor ASC",
+            )
+            .bind(pid)
+            .fetch_all(&db)
+            .await
+            .unwrap();
+            assert_eq!(updated[0].1, "Pack");
+            assert_eq!(updated[1].1, "Unidad");
+        });
+    }
+
+    #[test]
+    fn ensure_positive_quantity_handles_large_decimals() {
+        assert!(ensure_positive_quantity(999_999_999.123456).is_ok());
+        assert!(ensure_positive_quantity(0.000001).is_ok());
+        assert!(ensure_positive_quantity(1.0000001).is_err());
+    }
+
+    #[test]
+    fn save_settings_upserts_missing_rows() {
+        tauri::async_runtime::block_on(async {
+            use crate::queries::get_settings_db;
+
+            let db = connect(Path::new(":memory:")).await.unwrap();
+            sqlx::query(
+                "DELETE FROM settings WHERE key IN ('stock_low_threshold','stock_medium_threshold','default_view')",
+            )
+            .execute(&db)
+            .await
+            .unwrap();
+
+            save_settings_db(&db, Some(3.0), Some(15.0), Some("products".into()), None)
+                .await
+                .unwrap();
+
+            let settings = get_settings_db(&db).await.unwrap();
+            assert_eq!(settings.stock_low_threshold, 3.0);
+            assert_eq!(settings.stock_medium_threshold, 15.0);
+            assert_eq!(settings.default_view, "products");
         });
     }
 }

@@ -15,6 +15,7 @@
   import SearchableSelect from "#lib/components/ui/SearchableSelect.svelte";
   import Button from "#lib/components/ui/Button.svelte";
   import SupplierFormModal from "#lib/components/suppliers/SupplierFormModal.svelte";
+  import { formatNumber } from "#lib/utils/format.js";
   import { Plus } from "@lucide/svelte";
 
   let {
@@ -183,10 +184,7 @@
       .then((rows) => {
         if (cancelled) return;
         presentations = rows;
-        // Conserva la presentación actual si sigue existiendo para el producto.
-        const current = untrack(() => presentationId);
-        const selected = current ? rows.find((r) => String(r.id) === current) : undefined;
-        const base = selected ?? rows.find((r) => r.factor === 1) ?? rows[0];
+        const base = rows.find((r) => r.factor === 1) ?? rows[0];
         presentationId = base ? String(base.id) : "";
         if (!initialSnapshotSet) {
           initialSnapshotSet = true;
@@ -234,6 +232,7 @@
       return;
     }
 
+    const prevSupplier = untrack(() => supplierId);
     if (
       product.default_supplier_id &&
       suppliersService.items.some((s) => s.id === product.default_supplier_id)
@@ -242,7 +241,24 @@
     } else {
       supplierId = "";
     }
+    const isInitialProduct = supplierProductId === null && initialProductId === String(pid);
     supplierProductId = pid;
+    // Si el proveedor por defecto se resolvió tras capturar la foto inicial sin
+    // que el usuario tocara el formulario, actualiza la foto para evitar un falso "dirty".
+    if (
+      isInitialProduct &&
+      initialSnapshotSet &&
+      prevSupplier !== supplierId &&
+      untrack(() => {
+        const snapshotWithoutSupplier = JSON.stringify({
+          ...JSON.parse(initialSnapshot ?? "{}"),
+          supplierId,
+        });
+        return formSnapshot() === snapshotWithoutSupplier;
+      })
+    ) {
+      initialSnapshot = formSnapshot();
+    }
   });
 
   function openNewSupplier() {
@@ -306,9 +322,9 @@
     {:else if productsService.error}
       <div class="load-error">
         <p class="error" role="alert">{productsService.error}</p>
-        <Button variant="secondary" size="sm" onclick={() => productsService.load()}
-          >Reintentar</Button
-        >
+        <Button variant="secondary" size="sm" onclick={() => productsService.load()}>
+          Reintentar
+        </Button>
       </div>
     {/if}
 
@@ -334,21 +350,22 @@
     {#if selectedProduct && selectedPresentation}
       <div class="stock-preview" aria-live="polite">
         <p>
-          Actual: <strong>{selectedProduct.stock} {selectedProduct.base_presentation_name}</strong>
+          Actual: <strong>
+            {formatNumber(selectedProduct.stock)}
+            {selectedProduct.base_presentation_name}
+          </strong>
         </p>
         <p>
-          {Number.isFinite(clampedQuantity) ? clampedQuantity : 0} × {selectedPresentation.factor} = {Number.isFinite(
-            baseQuantity,
-          )
-            ? baseQuantity
-            : 0}
+          {formatNumber(Number.isFinite(clampedQuantity) ? clampedQuantity : 0)} × {formatNumber(
+            selectedPresentation.factor,
+          )} = {formatNumber(Number.isFinite(baseQuantity) ? baseQuantity : 0)}
           {selectedProduct.base_presentation_name}
         </p>
         <p>
-          Resultante: <strong class={{ error: projectedStock < 0 }}
-            >{Number.isFinite(projectedStock) ? projectedStock : "—"}
-            {selectedProduct.base_presentation_name}</strong
-          >
+          Resultante: <strong class={{ error: projectedStock < 0 }}>
+            {Number.isFinite(projectedStock) ? formatNumber(projectedStock) : "—"}
+            {selectedProduct.base_presentation_name}
+          </strong>
         </p>
       </div>
     {/if}
@@ -389,7 +406,9 @@
     <Button variant="secondary" disabled={saving} onclick={() => modalService.requestClose()}>
       Cancelar
     </Button>
-    <Button disabled={!canSave} onclick={save}>Registrar</Button>
+    <Button disabled={!canSave} onclick={save}>
+      {saving ? "Registrando…" : "Registrar"}
+    </Button>
   {/snippet}
 </Modal>
 

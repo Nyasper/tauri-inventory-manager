@@ -119,101 +119,133 @@
   <Button icon={Plus} onclick={openNew}>Nuevo proveedor</Button>
 </div>
 
-{#if activeError}<p role="alert" class="error">{activeError}</p>
-  <Button
-    onclick={() => (archivedList.showingArchived ? archivedList.reload() : suppliersService.load())}
-    >Reintentar</Button
-  >
-{:else if activeLoading}<p role="status">Cargando proveedores…</p>
-{:else if visibleSuppliers.length === 0}
-  {#if archivedList.showingArchived}
-    <EmptyState
-      icon={Archive}
-      title="No hay proveedores archivados"
-      description="Los proveedores que archives aparecerán aquí."
-    />
-  {:else}
-    <EmptyState
-      icon={Truck}
-      title="No hay proveedores"
-      description="Añade proveedores para asociarlos a las entradas de stock."
-      actionLabel="Nuevo proveedor"
-      onAction={openNew}
-    />
+<div class={["suppliers-state", { updating: activeLoading }]}>
+  {#if activeLoading && visibleSuppliers.length > 0}
+    <span class="updating-label" role="status">Actualizando…</span>
   {/if}
-{:else}
-  <DataTable
-    {table}
-    searchPlaceholder="Buscar proveedores..."
-    onRowClick={openEdit}
-    rowClickable={(supplier) => !supplier.isArchived}
-    rowActionLabel={(supplier) => `Editar ${supplier.name}`}
-  >
-    {#snippet actions(supplier)}
-      {#if supplier.isArchived}
-        <div class="actions">
-          <button
-            class="icon-btn"
-            type="button"
-            title="Restaurar"
-            aria-label={`Restaurar ${supplier.name}`}
-            onclick={() => restore(supplier)}
-          >
-            <Undo2 size={16} />
-          </button>
-          <button
-            class="icon-btn danger"
-            type="button"
-            title="Eliminar definitivamente"
-            aria-label={`Eliminar definitivamente ${supplier.name}`}
-            onclick={() => deletePermanently(supplier)}
-          >
-            <Trash size={16} />
-          </button>
-        </div>
-      {:else}
-        <div class="actions">
-          <button
-            class="icon-btn"
-            type="button"
-            title="Registrar entrada"
-            aria-label={`Registrar entrada de ${supplier.name}`}
-            onclick={() =>
-              modalService.open(MovementFormModal, {
-                initialSupplierId: String(supplier.id),
-              })}
-          >
-            <Plus size={16} />
-          </button>
-          <button
-            class="icon-btn"
-            type="button"
-            title="Editar"
-            aria-label="Editar"
-            onclick={() => openEdit(supplier)}
-          >
-            <Pencil size={16} />
-          </button>
-          <button
-            class="icon-btn danger"
-            type="button"
-            title="Archivar"
-            aria-label="Archivar"
-            onclick={() => archiveSupplier(supplier)}
-          >
-            <Archive size={16} />
-          </button>
-        </div>
-      {/if}
-    {/snippet}
-  </DataTable>
-{/if}
+  {#if activeError}<p role="alert" class="error">{activeError}</p>
+    <Button
+      onclick={() =>
+        archivedList.showingArchived ? archivedList.reload() : suppliersService.load()}
+    >
+      Reintentar
+    </Button>
+  {:else if activeLoading && visibleSuppliers.length === 0}<p role="status">
+      Cargando proveedores…
+    </p>
+  {:else if visibleSuppliers.length === 0}
+    {#if archivedList.showingArchived}
+      <EmptyState
+        icon={Archive}
+        title="No hay proveedores archivados"
+        description="Los proveedores que archives aparecerán aquí."
+      />
+    {:else}
+      <EmptyState
+        icon={Truck}
+        title="No hay proveedores"
+        description="Añade proveedores para asociarlos a las entradas de stock."
+        actionLabel="Nuevo proveedor"
+        onAction={openNew}
+      />
+    {/if}
+  {:else}
+    <DataTable
+      {table}
+      searchPlaceholder="Buscar proveedores..."
+      onRowClick={openEdit}
+      rowClickable={(supplier) => !supplier.isArchived}
+      rowActionLabel={(supplier) => `Editar ${supplier.name}`}
+    >
+      {#snippet actions(supplier)}
+        {#if supplier.isArchived}
+          <div class="actions">
+            <button
+              class="icon-btn"
+              type="button"
+              title="Restaurar"
+              aria-label={`Restaurar ${supplier.name}`}
+              onclick={() => restore(supplier)}
+            >
+              <Undo2 size={16} />
+            </button>
+            <button
+              class="icon-btn danger"
+              type="button"
+              title="Eliminar definitivamente"
+              aria-label={`Eliminar definitivamente ${supplier.name}`}
+              onclick={() => deletePermanently(supplier)}
+            >
+              <Trash size={16} />
+            </button>
+          </div>
+        {:else}
+          <div class="actions">
+            <button
+              class="icon-btn"
+              type="button"
+              title="Registrar entrada"
+              aria-label={`Registrar entrada de ${supplier.name}`}
+              onclick={() =>
+                modalService.open(MovementFormModal, {
+                  initialSupplierId: String(supplier.id),
+                })}
+            >
+              <Plus size={16} />
+            </button>
+            <button
+              class="icon-btn"
+              type="button"
+              title="Editar"
+              aria-label="Editar"
+              onclick={() => openEdit(supplier)}
+            >
+              <Pencil size={16} />
+            </button>
+            <button
+              class="icon-btn danger"
+              type="button"
+              title="Archivar"
+              aria-label="Archivar"
+              onclick={() => archiveSupplier(supplier)}
+            >
+              <Archive size={16} />
+            </button>
+          </div>
+        {/if}
+      {/snippet}
+    </DataTable>
+  {/if}
+</div>
 
 <style>
   .toolbar {
     display: flex;
     align-items: center;
+    gap: 0.75rem;
     margin-bottom: 1.25rem;
+  }
+
+  .suppliers-state {
+    position: relative;
+  }
+
+  .suppliers-state.updating {
+    cursor: progress;
+  }
+
+  .updating-label {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.75rem;
+    z-index: 2;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text-muted);
+    box-shadow: var(--shadow-sm);
+    font-size: 0.75rem;
   }
 
   .spacer {
