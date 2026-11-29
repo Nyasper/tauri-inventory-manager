@@ -1,13 +1,45 @@
 import {
-  exportMovementsCsv,
-  exportMovementsPdf,
-  exportProductsCsv,
+  exportMovements,
+  exportProducts,
+  exportSuppliers,
+  type ExportFormat,
   type MovementFilters,
 } from "#lib/services/db.service.js";
 import { save } from "@tauri-apps/plugin-dialog";
 
-const CSV_FILE_FILTERS = [{ name: "Archivo CSV", extensions: ["csv"] }];
-const PDF_FILE_FILTERS = [{ name: "Documento PDF", extensions: ["pdf"] }];
+export type { ExportFormat };
+
+export interface ExportFormatMeta {
+  format: ExportFormat;
+  label: string;
+  shortLabel: string;
+  hint: string;
+  extension: string;
+  filterName: string;
+}
+
+export const EXPORT_FORMATS: readonly ExportFormatMeta[] = [
+  {
+    format: "csv",
+    label: "Exportar como CSV",
+    shortLabel: "CSV",
+    hint: "Compatible con Excel y hojas de cálculo",
+    extension: "csv",
+    filterName: "Archivo CSV",
+  },
+  {
+    format: "pdf",
+    label: "Exportar como PDF",
+    shortLabel: "PDF",
+    hint: "Documento listo para imprimir o compartir",
+    extension: "pdf",
+    filterName: "Documento PDF",
+  },
+];
+
+const FORMAT_META_BY_ID: Record<ExportFormat, ExportFormatMeta> = Object.fromEntries(
+  EXPORT_FORMATS.map((meta) => [meta.format, meta]),
+) as Record<ExportFormat, ExportFormatMeta>;
 
 function timestampSuffix(): string {
   const now = new Date();
@@ -23,47 +55,56 @@ function timestampSuffix(): string {
   ].join("");
 }
 
-export interface CsvExportResult {
+export interface ExportResult {
   path: string;
   count: number;
+  format: ExportFormat;
 }
 
 class ExportService {
-  /** Exporta el catálogo de productos (activos o archivados) a un archivo CSV. */
-  async exportProducts(archivedOnly = false): Promise<CsvExportResult | null> {
-    const suffix = archivedOnly ? "productos-archivados" : "productos";
+  private async runExport(
+    format: ExportFormat,
+    titleSubject: string,
+    filenamePrefix: string,
+    writer: (path: string, format: ExportFormat) => Promise<number>,
+  ): Promise<ExportResult | null> {
+    const meta = FORMAT_META_BY_ID[format];
     const path = await save({
-      title: "Exportar productos a CSV",
-      defaultPath: `${suffix}-${timestampSuffix()}.csv`,
-      filters: CSV_FILE_FILTERS,
+      title: `Exportar ${titleSubject} a ${meta.shortLabel}`,
+      defaultPath: `${filenamePrefix}-${timestampSuffix()}.${meta.extension}`,
+      filters: [{ name: meta.filterName, extensions: [meta.extension] }],
     });
     if (!path) return null;
-    const count = await exportProductsCsv(path, archivedOnly);
-    return { path, count };
+    const count = await writer(path, format);
+    return { path, count, format };
   }
 
-  /** Exporta los movimientos que coinciden con los filtros activos a un archivo CSV. */
-  async exportMovements(filters: MovementFilters = {}): Promise<CsvExportResult | null> {
-    const path = await save({
-      title: "Exportar movimientos a CSV",
-      defaultPath: `movimientos-${timestampSuffix()}.csv`,
-      filters: CSV_FILE_FILTERS,
-    });
-    if (!path) return null;
-    const count = await exportMovementsCsv(path, filters);
-    return { path, count };
+  /** Exporta el catálogo de productos (activos o archivados) en el formato indicado. */
+  exportProducts(format: ExportFormat, archivedOnly = false): Promise<ExportResult | null> {
+    const prefix = archivedOnly ? "productos-archivados" : "productos";
+    const subject = archivedOnly ? "productos archivados" : "productos";
+    return this.runExport(format, subject, prefix, (path, fmt) =>
+      exportProducts(path, fmt, archivedOnly),
+    );
   }
 
-  /** Exporta los movimientos que coinciden con los filtros activos a un documento PDF. */
-  async exportMovementsPdf(filters: MovementFilters = {}): Promise<CsvExportResult | null> {
-    const path = await save({
-      title: "Exportar movimientos a PDF",
-      defaultPath: `movimientos-${timestampSuffix()}.pdf`,
-      filters: PDF_FILE_FILTERS,
-    });
-    if (!path) return null;
-    const count = await exportMovementsPdf(path, filters);
-    return { path, count };
+  /** Exporta los movimientos que coinciden con los filtros activos en el formato indicado. */
+  exportMovements(
+    format: ExportFormat,
+    filters: MovementFilters = {},
+  ): Promise<ExportResult | null> {
+    return this.runExport(format, "movimientos", "movimientos", (path, fmt) =>
+      exportMovements(path, fmt, filters),
+    );
+  }
+
+  /** Exporta el directorio de proveedores (activos o archivados) en el formato indicado. */
+  exportSuppliers(format: ExportFormat, archivedOnly = false): Promise<ExportResult | null> {
+    const prefix = archivedOnly ? "proveedores-archivados" : "proveedores";
+    const subject = archivedOnly ? "proveedores archivados" : "proveedores";
+    return this.runExport(format, subject, prefix, (path, fmt) =>
+      exportSuppliers(path, fmt, archivedOnly),
+    );
   }
 }
 

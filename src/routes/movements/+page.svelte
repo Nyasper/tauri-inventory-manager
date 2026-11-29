@@ -25,17 +25,14 @@
   import MovementSupplierCell from "#lib/components/movements/MovementSupplierCell.svelte";
   import { formatNumber, formatDateTime } from "#lib/utils/format.js";
   import { exportService } from "#lib/services/export.service.js";
-  import { feedbackService } from "#lib/services/feedback.service.svelte.js";
-  import { errorMessage } from "#lib/utils/errors.js";
   import Button from "#lib/components/ui/Button.svelte";
+  import ExportMenu from "#lib/components/ui/ExportMenu.svelte";
   import {
     Plus,
     Pencil,
     ArrowLeftRight,
     Trash,
     Undo2,
-    Download,
-    FileText,
     X,
     ChevronFirst,
     ChevronLeft,
@@ -56,9 +53,6 @@
   let fromDate = $state("");
   let toDate = $state("");
   let statusFilter = $state("all");
-  let exportingCsv = $state(false);
-  let exportingPdf = $state(false);
-  const exporting = $derived(exportingCsv || exportingPdf);
 
   const dateRangeInvalid = $derived(Boolean(fromDate && toDate && fromDate > toDate));
   const hasActiveFilters = $derived(
@@ -80,40 +74,6 @@
     toDate = "";
     statusFilter = "all";
     if (productFilter) setProductFilter("");
-  }
-
-  async function handleExportCsv() {
-    if (exporting) return;
-    exportingCsv = true;
-    try {
-      const result = await exportService.exportMovements(filters);
-      if (result) {
-        feedbackService.success(
-          `Se exportaron ${formatNumber(result.count)} movimiento${result.count === 1 ? "" : "s"} a CSV.`,
-        );
-      }
-    } catch (e) {
-      feedbackService.error(errorMessage(e));
-    } finally {
-      exportingCsv = false;
-    }
-  }
-
-  async function handleExportPdf() {
-    if (exporting) return;
-    exportingPdf = true;
-    try {
-      const result = await exportService.exportMovementsPdf(filters);
-      if (result) {
-        feedbackService.success(
-          `Se exportaron ${formatNumber(result.count)} movimiento${result.count === 1 ? "" : "s"} a PDF.`,
-        );
-      }
-    } catch (e) {
-      feedbackService.error(errorMessage(e));
-    } finally {
-      exportingPdf = false;
-    }
   }
 
   function setProductFilter(value: string) {
@@ -432,22 +392,14 @@
       >
         Eliminar movimientos
       </Button>
-      <Button
-        variant="secondary"
-        icon={Download}
-        disabled={exporting || movementsService.total === 0}
-        onclick={handleExportCsv}
-      >
-        {exportingCsv ? "Exportando…" : "Exportar CSV"}
-      </Button>
-      <Button
-        variant="secondary"
-        icon={FileText}
-        disabled={exporting || movementsService.total === 0}
-        onclick={handleExportPdf}
-      >
-        {exportingPdf ? "Exportando…" : "Exportar PDF"}
-      </Button>
+      <ExportMenu
+        disabled={movementsService.total === 0}
+        entitySingular="movimiento"
+        entityPlural="movimientos"
+        direction="up"
+        align="left"
+        onExport={(format) => exportService.exportMovements(format, filters)}
+      />
     </div>
     <div class="spacer"></div>
     <div class="pager">

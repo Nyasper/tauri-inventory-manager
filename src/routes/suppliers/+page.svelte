@@ -14,6 +14,8 @@
   import MovementFormModal from "#lib/components/movements/MovementFormModal.svelte";
   import DeleteRecordModal from "#lib/components/ui/DeleteRecordModal.svelte";
   import Button from "#lib/components/ui/Button.svelte";
+  import ExportMenu from "#lib/components/ui/ExportMenu.svelte";
+  import { exportService } from "#lib/services/export.service.js";
   import { Plus, Truck, Pencil, Trash, Archive, Undo2 } from "@lucide/svelte";
   import EmptyState from "#lib/components/ui/EmptyState.svelte";
 
@@ -116,6 +118,12 @@
   {#if targetId}<Button variant="secondary" onclick={clearTarget}>Ver todos</Button>{/if}
   <label><input type="checkbox" bind:checked={archivedList.showingArchived} /> Archivados</label>
   <div class="spacer"></div>
+  <ExportMenu
+    disabled={visibleSuppliers.length === 0}
+    entitySingular="proveedor"
+    entityPlural="proveedores"
+    onExport={(format) => exportService.exportSuppliers(format, archivedList.showingArchived)}
+  />
   <Button icon={Plus} onclick={openNew}>Nuevo proveedor</Button>
 </div>
 

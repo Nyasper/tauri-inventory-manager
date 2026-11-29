@@ -25,21 +25,9 @@
   import Select from "#lib/components/ui/Select.svelte";
   import SearchInput from "#lib/components/ui/SearchInput.svelte";
   import Button from "#lib/components/ui/Button.svelte";
+  import ExportMenu from "#lib/components/ui/ExportMenu.svelte";
   import { exportService } from "#lib/services/export.service.js";
-  import { feedbackService } from "#lib/services/feedback.service.svelte.js";
-  import { errorMessage } from "#lib/utils/errors.js";
-  import {
-    Search,
-    Plus,
-    Minus,
-    History,
-    Pencil,
-    Trash,
-    Archive,
-    Undo2,
-    Download,
-    X,
-  } from "@lucide/svelte";
+  import { Search, Plus, Minus, History, Pencil, Trash, Archive, Undo2, X } from "@lucide/svelte";
   import EmptyState from "#lib/components/ui/EmptyState.svelte";
 
   productsService.load();
@@ -246,25 +234,6 @@
     }
   }
 
-  let exporting = $state(false);
-
-  async function handleExportCsv() {
-    if (exporting) return;
-    exporting = true;
-    try {
-      const result = await exportService.exportProducts(archivedList.showingArchived);
-      if (result) {
-        feedbackService.success(
-          `Se exportaron ${formatNumber(result.count)} producto${result.count === 1 ? "" : "s"} a CSV.`,
-        );
-      }
-    } catch (e) {
-      feedbackService.error(errorMessage(e));
-    } finally {
-      exporting = false;
-    }
-  }
-
   function deletePermanently(product: Product) {
     modalService.open(DeleteRecordModal, {
       recordType: "product",
@@ -305,14 +274,12 @@
 
   <div class="spacer"></div>
 
-  <Button
-    variant="secondary"
-    icon={Download}
-    disabled={exporting || sourceItems.length === 0}
-    onclick={handleExportCsv}
-  >
-    {exporting ? "Exportando…" : "Exportar CSV"}
-  </Button>
+  <ExportMenu
+    disabled={sourceItems.length === 0}
+    entitySingular="producto"
+    entityPlural="productos"
+    onExport={(format) => exportService.exportProducts(format, archivedList.showingArchived)}
+  />
   <Button icon={Plus} onclick={openNew}>Nuevo producto</Button>
 </div>
 

@@ -421,26 +421,32 @@ export function listAutoBackups(): Promise<AutoBackupEntry[]> {
 
 /* ------------------------------- Exportación ----------------------------- */
 
-export function exportProductsCsv(destPath: string, archivedOnly = false): Promise<number> {
-  return invokeCommand<number>("export_products_csv", { destPath, archivedOnly });
+export type ExportFormat = "csv" | "pdf";
+
+export function exportProducts(
+  destPath: string,
+  format: ExportFormat,
+  archivedOnly = false,
+): Promise<number> {
+  return invokeCommand<number>("export_products", { destPath, format, archivedOnly });
 }
 
-export function exportMovementsCsv(
+export function exportMovements(
   destPath: string,
+  format: ExportFormat,
   filters: MovementFilters = {},
 ): Promise<number> {
-  return invokeCommand<number>("export_movements_csv", {
+  return invokeCommand<number>("export_movements", {
     destPath,
+    format,
     filters: toMovementQuery(filters),
   });
 }
 
-export function exportMovementsPdf(
+export function exportSuppliers(
   destPath: string,
-  filters: MovementFilters = {},
+  format: ExportFormat,
+  archivedOnly = false,
 ): Promise<number> {
-  return invokeCommand<number>("export_movements_pdf", {
-    destPath,
-    filters: toMovementQuery(filters),
-  });
+  return invokeCommand<number>("export_suppliers", { destPath, format, archivedOnly });
 }
