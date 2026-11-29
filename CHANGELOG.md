@@ -10,9 +10,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - CSV export for the products catalog (active or archived) and filtered movement history via native save dialogs, using RFC 4180 escaping, UTF-8 BOM for direct Excel compatibility, and atomic temporary-file writes (`export_products_csv` and `export_movements_csv`).
 - PDF export for filtered movement history (`export_movements_pdf`), generating paginated A4 landscape reports with table headers, active filter summary, color-coded movement types/statuses, page numbers, and atomic writes.
-- "Limpiar filtros" button and inverted date-range warning (`Desde > Hasta`) in the movements view.
-- Keyword-based content search in the in-app user manual (`HelpModal`), so searching terms such as "respaldo", "contraseña", "anular", or "factor" matches the relevant sections.
-- Enter-key form submission across modal forms (`ProductFormModal`, `SupplierFormModal`, `CategoryEditor`, `DeleteRecordModal`, `DeleteMovementsModal`, `AdminPasswordModal`).
+- "Limpiar filtros" button and inverted date-range warning (`Desde > Hasta`) in the movements view, plus "Limpiar filtros" in the products view and a reusable `SearchInput` with a clear (`×`) button and `Escape`-to-clear across products, movements, suppliers (`DataTable`), and the help manual.
+- Full-text content search in the in-app user manual (`HelpModal` + `help-index.ts`) with per-section match counts, matching-topic summary cards, and automatic expansion of matching FAQ items.
+- Archived product and supplier filtering in the movements view via searchable selectors (`SearchableSelect`) labelled with `"Archivado"`.
+- Daily automatic database backups with configurable retention (`auto_backup_enabled`, `auto_backup_keep`) stored under `<app_config_dir>/backups/`, automatic rotation, background execution on startup, and one-click restore from Settings › Avanzado (`list_auto_backups`).
+- Keyboard productivity suite: global quick-search command palette (`Ctrl + K` / `Cmd + K`, also accessible from the header), contextual new-record shortcut (`Ctrl + N` / `Cmd + N`), and full `Enter`-key form submission linked via `form` attributes across all modal forms.
 
 ### Changed
 
