@@ -221,7 +221,7 @@ La barra de herramientas superior cuenta con herramientas de filtrado en tiempo 
 - **Búsqueda por texto**: Permite tipear cualquier término; filtra instantáneamente por nombre del producto o por el texto contenido en sus observaciones. La búsqueda ignora mayúsculas y tildes (por ejemplo, «cafe» encuentra «Café») e incluye un botón `×` (y soporte de `Escape`) para limpiarla al instante.
 - **Filtro desplegable de Categoría**: Permite aislar los productos pertenecientes a una categoría específica, ver únicamente los productos "Sin categoría" o ver "Todas las categorías".
 - **Botón "Limpiar filtros"**: Aparece cuando hay algún filtro o búsqueda activa para restablecer la vista en un clic.
-- **Botón "Exportar CSV"**: Exporta el catálogo visible (activos o archivados) a un archivo `.csv` con codificación UTF-8 con BOM compatible con Excel.
+- **Menú "Exportar" (CSV / PDF)**: Exporta el catálogo visible (activos o archivados) a un archivo `.csv` (UTF-8 con BOM compatible con Excel) o a un documento `.pdf` (reporte A4 horizontal multipágina).
 - **Botón "Nuevo producto"**: Despliega la ventana de creación.
 
 La tabla de datos lista los productos con su icono de categoría, nombre, observaciones, nombre de categoría, stock total en unidad base y la insignia de estado. Puede ordenar los datos por columnas haciendo clic sobre la cabecera correspondiente. La lista se reparte en páginas de 50 productos (la búsqueda y los filtros se aplican sobre todo el catálogo antes de paginar); use los botones de la parte inferior para navegar entre páginas.
@@ -357,7 +357,7 @@ La vista de movimientos ofrece un potente panel de filtros combinables para audi
 - **Rango de Fechas (Desde / Hasta)**: Acota las transacciones al período cronológico seleccionado y muestra un aviso claro si la fecha «Desde» es posterior a «Hasta».
 - **Estado**: Permite filtrar entre transacciones `Vigentes` o `Anuladas`.
 - **Limpiar filtros**: Botón rápido en la barra superior para restablecer todos los filtros activos a la vez.
-- **Exportación a CSV y PDF**: Al pie de la tabla dispone de **"Exportar CSV"** (archivo UTF-8 con BOM compatible con Excel) y **"Exportar PDF"** (reporte A4 horizontal multipágina con cabecera, resumen de filtros activos, tabla estilizada y numeración de páginas), ambos respetando los filtros aplicados.
+- **Exportación a CSV y PDF**: Al pie de la tabla dispone del menú **"Exportar"** con opciones para **CSV** (archivo UTF-8 con BOM compatible con Excel) y **PDF** (reporte A4 horizontal multipágina con cabecera, resumen de filtros activos, tabla estilizada y numeración de páginas), ambos respetando los filtros aplicados.
 - **Paginación Inteligente**: Las consultas se resuelven en la base de datos a razón de **50 filas por página** (configurable en 25/50/100/200 desde Configuración), garantizando un rendimiento instantáneo incluso con cientos de miles de movimientos. Use los botones de icono del pie para ir a la **primera** página, a la **anterior**, a la **siguiente** o a la **última**; el indicador central muestra `Página X de Y` junto al total de movimientos.
 
 ### Ficha de Detalle del Movimiento
@@ -423,8 +423,9 @@ Para dar de alta un nuevo proveedor, pulse **"Nuevo proveedor"**:
 Para modificar un proveedor existente, haga clic sobre su fila en la tabla o pulse el icono del lápiz.
 En la vista **"Archivados"**, las filas no abren el formulario: para recuperar un proveedor use el botón **"Restaurar"**.
 
-### Acciones Rápidas por Proveedor
+### Acciones Rápidas y Exportación
 - **`+` (Registrar entrada)**: Abre el formulario de movimiento con este proveedor preseleccionado y el tipo Entrada por defecto, asociando automáticamente la compra al proveedor.
+- **Menú "Exportar" (CSV / PDF)**: En la barra superior permite exportar el directorio de proveedores visible (activos o archivados) a `.csv` (compatible con Excel) o a `.pdf` (reporte A4 horizontal multipágina).
 
 ### Gestión de Múltiples Líneas de Contacto
 A diferencia de sistemas rígidos que solo permiten un teléfono, Inventory Manager permite agregar todas las líneas necesarias para cada proveedor:

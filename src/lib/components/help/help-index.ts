@@ -67,9 +67,9 @@ export const HELP_ENTRIES: HelpEntry[] = [
   },
   {
     section: "products",
-    heading: "Acciones Rápidas, Paginación y Exportación CSV",
+    heading: "Acciones Rápidas, Paginación y Exportación CSV / PDF",
     content:
-      "Accesos en cada fila: entrada (+), salida (-), ver movimientos, editar (lápiz) y archivar. Paginación de 50 productos por página con búsqueda sin tildes ni mayúsculas y exportación del catálogo a archivo CSV compatible con Excel.",
+      "Accesos en cada fila: entrada (+), salida (-), ver movimientos, editar (lápiz) y archivar. Paginación de 50 productos por página con búsqueda sin tildes ni mayúsculas y menú Exportar para descargar el catálogo en CSV (Excel) o PDF multipágina.",
   },
   {
     section: "movements",
@@ -97,9 +97,9 @@ export const HELP_ENTRIES: HelpEntry[] = [
   },
   {
     section: "suppliers",
-    heading: "Gestión de Proveedores y Contactos",
+    heading: "Gestión de Proveedores, Contactos y Exportación CSV / PDF",
     content:
-      "Nombre único, edición rápida haciendo clic en la fila, múltiples canales de contacto (teléfonos, WhatsApp, email, dirección), observaciones comerciales, archivado sin pérdida histórica, restauración, eliminación definitiva con contraseña y registro rápido de entradas.",
+      "Nombre único, edición rápida haciendo clic en la fila, múltiples canales de contacto (teléfonos, WhatsApp, email, dirección), observaciones comerciales, archivado sin pérdida histórica, restauración, eliminación definitiva con contraseña, registro rápido de entradas y exportación del directorio a CSV y PDF.",
   },
   {
     section: "settings",

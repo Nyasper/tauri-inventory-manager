@@ -415,9 +415,10 @@
             La tabla muestra <strong>50 productos por página</strong>; la búsqueda, los filtros y el
             orden se aplican sobre todo el catálogo antes de paginar. La búsqueda no distingue
             mayúsculas ni tildes («cafe» encuentra «Café») y cuenta con botón <strong>×</strong> y
-            <strong>Limpiar filtros</strong> para restablecer la vista. Desde el botón
-            <strong>"Exportar CSV"</strong> puedes descargar el catálogo visible (activos o archivados)
-            en formato compatible con Excel.
+            <strong>Limpiar filtros</strong> para restablecer la vista. Desde el menú
+            <strong>"Exportar"</strong> puedes descargar el catálogo visible (activos o archivados)
+            en formato <strong>CSV</strong> (compatible con Excel) o <strong>PDF</strong> (reporte A4
+            horizontal multipágina).
           </p>
         </div>
       {:else if activeSection === "movements"}
@@ -517,10 +518,12 @@
             <em>"Movimientos por página"</em> de Configuración (50 registros por defecto).
           </p>
           <p>
-            Al pie de la tabla dispones de <strong>"Exportar CSV"</strong> (compatible con Excel) y
-            <strong>"Exportar PDF"</strong> (reporte A4 horizontal multipágina con resumen de
-            filtros y numeración de páginas), ambos respetando los filtros activos. Los botones de
-            icono a la derecha permiten ir a la <em>primera</em>, <em>anterior</em>,
+            Al pie de la tabla dispones del menú <strong>"Exportar"</strong> con opciones para
+            <strong>CSV</strong> (compatible con Excel) y <strong>PDF</strong> (reporte A4
+            horizontal multipágina con resumen de filtros y numeración de páginas), ambos respetando
+            los filtros activos. Los botones de icono a la derecha permiten ir a la
+            <em>primera</em>,
+            <em>anterior</em>,
             <em>siguiente</em>
             y
             <em>última</em> página.
@@ -574,6 +577,11 @@
               <strong>Registro rápido de entradas:</strong> El botón <code>+</code> de la fila abre el
               formulario de movimiento con el proveedor ya seleccionado y el tipo Entrada, asociando la
               compra al instante.
+            </li>
+            <li>
+              <strong>Exportación a CSV y PDF:</strong> Desde el menú <strong>"Exportar"</strong> en
+              la barra superior puedes descargar el directorio visible (activos o archivados) en
+              formato <strong>CSV</strong> (Excel) o <strong>PDF</strong> (reporte A4 horizontal).
             </li>
           </ul>
         </div>
