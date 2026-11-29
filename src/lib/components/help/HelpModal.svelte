@@ -191,18 +191,22 @@
               <em>Ajustes</em> y <em>Ayuda</em>.
             </li>
             <li>
-              <strong>Cabecera (Header):</strong> Incluye el conmutador de
+              <strong>Cabecera (Header):</strong> Incluye botones de navegación en el historial, el
+              acceso a la <em>Búsqueda rápida (Ctrl + K)</em> y el conmutador de
               <em>Modo Claro / Modo Oscuro</em>.
             </li>
             <li>
               <strong>Botón de Ayuda (?):</strong> Ubicado abajo a la izquierda del menú para
               consultar este manual en cualquier momento (también accesible mediante la tecla
-              <strong>F1</strong>).
+              <strong>F1</strong>). El buscador del manual busca en todo el contenido de las
+              secciones y preguntas frecuentes.
             </li>
             <li>
-              <strong>Protección de cambios sin guardar:</strong> si tocaste un formulario y hay
-              cambios pendientes, al cerrar el modal (clic fuera, <em>X</em>, <em>Escape</em> o Cancelar)
-              se pide confirmación antes de descartarlos.
+              <strong>Protección de cambios sin guardar y envío con Enter:</strong> si tocaste un
+              formulario y hay cambios pendientes, al cerrar el modal (clic fuera, <em>X</em>,
+              <em>Escape</em> o Cancelar) se pide confirmación antes de descartarlos. Además, puedes
+              enviar cualquier formulario modal directamente con <strong>Enter</strong> y limpiar
+              los buscadores con su botón <strong>×</strong> (o <em>Escape</em>).
             </li>
           </ul>
 
@@ -216,8 +220,10 @@
             {/each}
           </ul>
           <p class="shortcuts-note">
-            Los atajos de navegación (Ctrl + 1 a Ctrl + 4) se desactivan mientras hay una ventana
-            modal abierta; los demás funcionan en cualquier momento.
+            En macOS los atajos con <strong>Ctrl</strong> utilizan la tecla <strong>⌘ Cmd</strong>.
+            Los atajos de navegación (Ctrl + 1 a Ctrl + 4) y creación rápida (Ctrl + N) se
+            desactivan mientras hay una ventana modal abierta; los demás funcionan en cualquier
+            momento.
           </p>
 
           <div class="tip-box">
@@ -404,13 +410,14 @@
             de papelera para eliminarlo definitivamente.
           </p>
 
-          <h3>Paginación del Catálogo</h3>
+          <h3>Paginación, Filtros y Exportación</h3>
           <p>
             La tabla muestra <strong>50 productos por página</strong>; la búsqueda, los filtros y el
             orden se aplican sobre todo el catálogo antes de paginar. La búsqueda no distingue
-            mayúsculas ni tildes: «cafe» encuentra «Café». En el pie de la tabla dispones de botones
-            para ir a la primera página, retroceder, avanzar o saltar a la última, junto al número
-            de página y el total de registros.
+            mayúsculas ni tildes («cafe» encuentra «Café») y cuenta con botón <strong>×</strong> y
+            <strong>Limpiar filtros</strong> para restablecer la vista. Desde el botón
+            <strong>"Exportar CSV"</strong> puedes descargar el catálogo visible (activos o archivados)
+            en formato compatible con Excel.
           </p>
         </div>
       {:else if activeSection === "movements"}
@@ -498,20 +505,25 @@
             </div>
           </div>
 
-          <h3>Filtros y Paginación</h3>
+          <h3>Filtros, Paginación y Exportación (CSV / PDF)</h3>
           <p>
             La vista de movimientos cuenta con filtros por tipo (Todos / Entradas / Salidas),
-            buscador de texto, selectores de producto y proveedor, filtro por rango de fechas (Desde
-            / Hasta), y filtro de estado (Vigentes / Anulados). La búsqueda no distingue mayúsculas
-            ni tildes y también cubre el motivo de los ajustes y de las anulaciones. Las consultas
-            se resuelven de forma paginada según la preferencia
+            buscador de texto con botón <strong>×</strong>, selectores con búsqueda para producto y
+            proveedor (incluyendo registros <strong>archivados</strong>), filtro por rango de fechas
+            (Desde / Hasta, con aviso si el rango está invertido), filtro de estado (Vigentes /
+            Anulados) y botón <strong>"Limpiar filtros"</strong>. La búsqueda no distingue
+            mayúsculas ni tildes y también cubre el motivo de los ajustes y de las anulaciones. Las
+            consultas se resuelven de forma paginada según la preferencia
             <em>"Movimientos por página"</em> de Configuración (50 registros por defecto).
           </p>
           <p>
-            En el pie de la tabla, los botones de icono permiten ir a la <em>primera</em> página, a
-            la
-            <em>anterior</em>, a la <em>siguiente</em> y a la <em>última</em>; el indicador central
-            muestra la página actual y el total (<em>Página X de Y</em>).
+            Al pie de la tabla dispones de <strong>"Exportar CSV"</strong> (compatible con Excel) y
+            <strong>"Exportar PDF"</strong> (reporte A4 horizontal multipágina con resumen de
+            filtros y numeración de páginas), ambos respetando los filtros activos. Los botones de
+            icono a la derecha permiten ir a la <em>primera</em>, <em>anterior</em>,
+            <em>siguiente</em>
+            y
+            <em>última</em> página.
           </p>
           <p>
             Los movimientos de productos eliminados definitivamente conservan su nombre y muestran
@@ -628,8 +640,12 @@
               <p>
                 <strong>Crear respaldo:</strong> Exporta un archivo <code>.db</code> consistente (no
                 puede sobrescribir la base en uso).<br />
-                <strong>Restaurar respaldo:</strong> Valida la estructura y la integridad del archivo
-                y, si algo falla, restaura automáticamente los datos anteriores.
+                <strong>Restaurar respaldo:</strong> Valida la estructura y la integridad del
+                archivo y, si algo falla, restaura automáticamente los datos anteriores.<br />
+                <strong>Respaldos automáticos diarios:</strong> Al iniciar la aplicación se guarda
+                una copia automática al día en la carpeta <code>backups/</code>, rotando según la
+                retención elegida (3, 7, 14 o 30 copias) y con restauración en un clic desde esta
+                misma sección.
               </p>
             </div>
 

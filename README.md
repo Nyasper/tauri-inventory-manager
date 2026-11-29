@@ -8,8 +8,11 @@ Para consultar la documentación completa de uso y todas las características en
 
 - Products with categories and flexible presentations (units of measure with conversion factors).
 - Stock movements (in/out) that adjust product stock, with suppliers.
-- Sortable, filterable tables with accent-insensitive search and category filters.
-- Accent-insensitive search across products, suppliers and movements, including adjustment and cancellation reasons.
+- Sortable, filterable tables with accent-insensitive search, clearable inputs (`×` / `Escape`) and category/archived filters.
+- Accent-insensitive search across products, suppliers and movements, including adjustment and cancellation reasons, plus archived product/supplier filters in movements.
+- CSV export for products and filtered movements (UTF-8 BOM for Excel) and paginated landscape A4 PDF export for filtered movements.
+- Daily automatic database backups with configurable retention/rotation and one-click restore from Settings, alongside manual backup and verified restore.
+- Keyboard productivity: global command palette (`Ctrl+K` / `Cmd+K`), contextual new-record shortcut (`Ctrl+N` / `Cmd+N`), Enter-key form submission, and full-text search in the in-app help manual.
 - Stock status (out/low/medium/high) with configurable thresholds.
 - Light/dark theme persisted in local storage.
 - SQLite persistence with validated Rust commands and read-only frontend queries.
@@ -63,7 +66,7 @@ git push origin vX.Y
 
 ## Database and inventory rules
 
-The application uses **inventory.db** in Tauri's application configuration directory. It does not read or migrate data from the old test **app.db**. A new installation starts without products or movements; upgrades apply schema migrations automatically and keep an `inventory.db.pre-migrate` copy before altering an existing database. Backups are created on demand from Settings.
+The application uses **inventory.db** in Tauri's application configuration directory. It does not read or migrate data from the old test **app.db**. A new installation starts without products or movements; upgrades apply schema migrations automatically and keep an `inventory.db.pre-migrate` copy before altering an existing database. Daily automatic backups are stored in a `backups/` subfolder with configurable rotation (7 by default), and manual backups can be created on demand from Settings.
 
 Demo data is opt-in. Close the application and run `bun run seed` to populate the normal local database. The command creates the schema when needed, refuses to alter a database that already contains inventory data, and prints the exact database path. For isolated development or testing, use `bun run seed -- --db ./path/to/inventory.db`.
 

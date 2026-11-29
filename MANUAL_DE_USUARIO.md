@@ -130,7 +130,9 @@ En la parte inferior de la barra lateral se encuentran dos accesos directos:
 
 ### Cabecera (Header) y Controles Globales
 Ubicada en la parte superior:
+- **Controles de Historial (Atrás / Adelante)**: Permiten volver a vistas anteriores o avanzar en el historial de navegación.
 - **Indicador de Sección**: Muestra el nombre del módulo actual.
+- **Búsqueda Rápida (`Buscar… Ctrl+K`)**: Abre la paleta global para saltar a cualquier producto, proveedor, vista o acción rápida sin usar el ratón.
 - **Selector de Tema (Sol / Luna)**: Alterna al instante entre el tema visual Claro y Oscuro.
 
 ### Modo Oscuro / Claro
@@ -144,15 +146,19 @@ La aplicación adapta toda su paleta de colores, tablas y ventanas modales segú
 ### Atajos de Teclado
 | Atajo | Acción |
 | --- | --- |
-| `F1` | Abrir o cerrar el Manual de Usuario y Ayuda. |
+| `Ctrl + K` | Abrir o cerrar la paleta de búsqueda rápida global (productos, proveedores, vistas y acciones). |
+| `Ctrl + N` | Nuevo registro contextual según la vista activa (producto en Productos, proveedor en Proveedores, movimiento en Dashboard/Movimientos). |
+| `F1` | Abrir o cerrar el Manual de Usuario y Ayuda (con búsqueda real sobre todo su contenido). |
 | `Ctrl + O` | Abrir o cerrar la ventana de Configuración. |
 | `Ctrl + T` | Alternar entre modo claro y oscuro. |
 | `Ctrl + 1` | Ir al Dashboard. |
 | `Ctrl + 2` | Ir a Productos. |
 | `Ctrl + 3` | Ir a Movimientos. |
 | `Ctrl + 4` | Ir a Proveedores. |
+| `Enter` | Enviar el formulario activo dentro de una ventana modal. |
+| `Escape` | Limpiar el campo de búsqueda activo (si tiene texto) o cerrar la ventana modal superior. |
 
-> Los atajos de navegación (`Ctrl + 1` a `Ctrl + 4`) se desactivan mientras hay una ventana modal abierta; el resto funciona en cualquier momento.
+> En macOS los atajos con `Ctrl` utilizan la tecla `⌘ Cmd`. Los atajos de navegación (`Ctrl + 1` a `Ctrl + 4`) y `Ctrl + N` se desactivan mientras hay una ventana modal abierta; el resto funciona en cualquier momento.
 
 ---
 
@@ -212,8 +218,10 @@ La sección de **Productos** es el núcleo de la aplicación. Aquí se definen l
 La barra de herramientas superior cuenta con herramientas de filtrado en tiempo real:
 - **Casilla "Archivados"**: Al activarla, oculta los productos activos y muestra únicamente el catálogo de productos que fueron archivados.
 - **Casilla "Stock bajo / agotado"**: Muestra exclusivamente los productos con existencias en niveles "Sin stock" o "Bajo".
-- **Búsqueda por texto**: Permite tipear cualquier término; filtra instantáneamente por nombre del producto o por el texto contenido en sus observaciones. La búsqueda ignora mayúsculas y tildes (por ejemplo, «cafe» encuentra «Café»).
+- **Búsqueda por texto**: Permite tipear cualquier término; filtra instantáneamente por nombre del producto o por el texto contenido en sus observaciones. La búsqueda ignora mayúsculas y tildes (por ejemplo, «cafe» encuentra «Café») e incluye un botón `×` (y soporte de `Escape`) para limpiarla al instante.
 - **Filtro desplegable de Categoría**: Permite aislar los productos pertenecientes a una categoría específica, ver únicamente los productos "Sin categoría" o ver "Todas las categorías".
+- **Botón "Limpiar filtros"**: Aparece cuando hay algún filtro o búsqueda activa para restablecer la vista en un clic.
+- **Botón "Exportar CSV"**: Exporta el catálogo visible (activos o archivados) a un archivo `.csv` con codificación UTF-8 con BOM compatible con Excel.
 - **Botón "Nuevo producto"**: Despliega la ventana de creación.
 
 La tabla de datos lista los productos con su icono de categoría, nombre, observaciones, nombre de categoría, stock total en unidad base y la insignia de estado. Puede ordenar los datos por columnas haciendo clic sobre la cabecera correspondiente. La lista se reparte en páginas de 50 productos (la búsqueda y los filtros se aplican sobre todo el catálogo antes de paginar); use los botones de la parte inferior para navegar entre páginas.
@@ -271,8 +279,8 @@ Para editar un producto existente, haga clic directamente sobre su fila en la ta
 ### Archivado y Restauración de Productos
 En Inventory Manager los registros se archivan (borrado lógico) para evitar que los reportes y movimientos pasados queden huérfanos. Un producto archivado puede restaurarse o eliminarse definitivamente.
 
-- **Requisito para Archivar**: Un producto **solo se puede archivar si su stock actual es exactamente 0**. Si aún posee mercadería en existencia, el botón de papelera permanecerá deshabilitado. Deberá registrar un movimiento de Salida o Ajuste antes de poder archivarlo.
-- **Cómo archivar**: Haga clic en el icono de papelera (`Archivar`). El sistema solicitará confirmación mediante un diálogo de seguridad.
+- **Requisito para Archivar**: Un producto **solo se puede archivar si su stock actual es exactamente 0**. Si aún posee mercadería en existencia, el botón de archivar permanecerá deshabilitado. Deberá registrar un movimiento de Salida o Ajuste antes de poder archivarlo.
+- **Cómo archivar**: Haga clic en el icono de archivar (`Archivar`). El sistema solicitará confirmación mediante un diálogo de seguridad.
 - **Cómo restaurar**:
   1. Marque la casilla **"Archivados"** en la barra superior.
   2. Localice el producto en la lista.
@@ -285,7 +293,7 @@ En el extremo derecho de cada fila de la tabla de productos encontrará botones 
 - **`−` (Registrar salida)**: Abre el mismo formulario con este producto preseleccionado y el tipo Salida por defecto.
 - **`Movimientos` (Icono de reloj con flecha)**: Navega directamente a la tabla de Movimientos, aplicando el filtro exclusivo para ver todo el historial de este producto.
 - **`Lápiz` (Editar)**: Abre el editor de producto y presentaciones.
-- **`Papelera` (Archivar)**: Archiva el producto (habilitado solo si el stock es cero).
+- **`Archivar` (Icono de archivo)**: Archiva el producto (habilitado solo si el stock es cero).
 - **`Restaurar` / `Papelera` (vista Archivados)**: Restaura el producto al catálogo activo o lo elimina definitivamente (irreversible, conservando sus movimientos).
 
 ---
@@ -343,13 +351,13 @@ La vista de movimientos ofrece un potente panel de filtros combinables para audi
 ```
 
 - **Selector Rápido de Tipo**: Botones para ver `Todos`, únicamente `Entradas` o únicamente `Salidas`.
-- **Buscador de Texto**: Coincide en tiempo real con nombre de producto, proveedor, notas, motivo del ajuste o motivo de la anulación. Ignora mayúsculas y tildes.
-- **Filtro por Producto**: Aísla todas las operaciones del producto elegido.
-- **Productos eliminados**: Los movimientos de productos eliminados definitivamente conservan su nombre y muestran la etiqueta `Producto eliminado`; ya no aparecen en el filtro por producto, pero sí en la búsqueda por texto.
-- **Proveedores eliminados**: Los movimientos conservan el nombre del proveedor con la etiqueta `Proveedor eliminado`; ya no aparecen en el filtro por proveedor, pero sí en la búsqueda por texto.
-- **Filtro por Proveedor**: Muestra las compras realizadas a un proveedor específico.
-- **Rango de Fechas (Desde / Hasta)**: Acota las transacciones al período cronológico seleccionado.
+- **Buscador de Texto**: Coincide en tiempo real con nombre de producto, proveedor, notas, motivo del ajuste o motivo de la anulación. Ignora mayúsculas y tildes e incluye botón `×` para limpieza inmediata.
+- **Filtro por Producto y por Proveedor**: Selectores con búsqueda (`SearchableSelect`) que incluyen tanto registros activos como **archivados** (etiquetados como `Archivado`) y botón de limpieza rápida.
+- **Productos y Proveedores eliminados**: Los movimientos de registros eliminados definitivamente conservan su nombre con la etiqueta `Producto eliminado` / `Proveedor eliminado`; ya no aparecen en los selectores, pero siguen encontrándose mediante la búsqueda por texto.
+- **Rango de Fechas (Desde / Hasta)**: Acota las transacciones al período cronológico seleccionado y muestra un aviso claro si la fecha «Desde» es posterior a «Hasta».
 - **Estado**: Permite filtrar entre transacciones `Vigentes` o `Anuladas`.
+- **Limpiar filtros**: Botón rápido en la barra superior para restablecer todos los filtros activos a la vez.
+- **Exportación a CSV y PDF**: Al pie de la tabla dispone de **"Exportar CSV"** (archivo UTF-8 con BOM compatible con Excel) y **"Exportar PDF"** (reporte A4 horizontal multipágina con cabecera, resumen de filtros activos, tabla estilizada y numeración de páginas), ambos respetando los filtros aplicados.
 - **Paginación Inteligente**: Las consultas se resuelven en la base de datos a razón de **50 filas por página** (configurable en 25/50/100/200 desde Configuración), garantizando un rendimiento instantáneo incluso con cientos de miles de movimientos. Use los botones de icono del pie para ir a la **primera** página, a la **anterior**, a la **siguiente** o a la **última**; el indicador central muestra `Página X de Y` junto al total de movimientos.
 
 ### Ficha de Detalle del Movimiento
@@ -367,7 +375,7 @@ Desde el pie de la ficha puede **"Ver movimientos del producto"** (navega al his
 Por regla general, los movimientos de stock **no se eliminan**: si se cometió un error de tipeo o se devolvió una mercadería, el movimiento debe ser **Anulado**. La única excepción es la **Eliminación Masiva**, un botón al pie de la tabla de Movimientos que purga registros del historial (ver [Eliminación Masiva de Movimientos en Lote](#eliminación-masiva-de-movimientos-en-lote)).
 
 #### Procedimiento de Anulación:
-1. Localice el movimiento en la tabla y presione el icono rojo de papelera (`Anular movimiento`).
+1. Localice el movimiento en la tabla y presione el icono rojo de deshacer (`Anular movimiento`).
 2. Se desplegará la ventana modal **"Anular movimiento"**.
 3. Ingrese obligatoriamente el **Motivo de la anulación** (ej. "Error en la cantidad cargada en remito", "Mercadería rechazada por embalaje dañado").
 4. Confirme la operación.
@@ -425,7 +433,7 @@ A diferencia de sistemas rígidos que solo permiten un teléfono, Inventory Mana
 - Para eliminar una línea sobrante, pulse el icono de papelera al lado del campo correspondiente.
 
 ### Archivado y Restauración de Proveedores
-- Si un proveedor deja de operar con su empresa, puede archivarlo pulsando el icono de papelera (`Archivar`).
+- Si un proveedor deja de operar con su empresa, puede archivarlo pulsando el icono de archivar (`Archivar`).
 - El historial de compras y movimientos asociados a dicho proveedor **se preservará intacto**.
 - Para consultar o recuperar proveedores dados de baja, marque la casilla **"Archivados"** en la parte superior y presione **"Restaurar"**.
 - **Eliminación definitiva**: Con la casilla **"Archivados"** activa, pulse el icono de papelera junto a "Restaurar" e ingrese la **contraseña de administración**. La acción es irreversible y sus movimientos se conservan en el historial marcados como **"Proveedor eliminado"**.
@@ -526,6 +534,11 @@ Proteja la información de su negocio contra pérdidas fortuitas o traslade su i
 - Seleccione un archivo `.db` generado previamente. La base de datos en uso no se puede elegir como destino del respaldo.
 - **Verificación de Seguridad Previa**: La aplicación comprueba que el archivo sea SQLite, que tenga las tablas y columnas esperadas, que supere el chequeo de integridad y que no contenga referencias rotas entre tablas.
 - **Copia de Seguridad Preventiva Automática**: Antes de reemplazar los datos, la aplicación genera automáticamente una copia de resguardo de emergencia (`pre-restore-backup.db`) en el directorio de la aplicación. Si el archivo estuviese corrupto o tuviera referencias inconsistentes, el sistema recupera automáticamente sus datos previos para evitar cualquier pérdida.
+
+#### 3. Respaldos Automáticos Diarios (con rotación):
+- Por defecto, la aplicación crea automáticamente una copia de seguridad diaria en segundo plano al iniciar, guardada en la subcarpeta `backups/` dentro del directorio de datos (`auto-AAAAMMDD-HHMMSS.db`).
+- Desde **Configuración › Avanzado** puede activar o desactivar esta opción y elegir cuántas copias recientes conservar (**3, 7, 14 o 30**; por defecto 7). Las copias automáticas más antiguas se eliminan automáticamente al superar el límite.
+- En la misma sección se listan los respaldos automáticos disponibles (con fecha y tamaño) y un botón **"Restaurar"** directo para volver a cualquiera de ellos tras confirmar.
 
 ### Cambio de Contraseña de Administrador
 La contraseña de administrador protege las **eliminaciones permanentes**: la **eliminación masiva de movimientos** (ver [Eliminación Masiva de Movimientos en Lote](#eliminación-masiva-de-movimientos-en-lote)) y la **eliminación definitiva de productos y proveedores archivados**. Solo puede cambiarse desde aquí. Se guarda como texto plano en la tabla `settings` de la base de datos local (clave `delete_password`).
