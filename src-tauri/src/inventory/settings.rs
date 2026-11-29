@@ -1,6 +1,6 @@
 use tauri::State;
 
-use crate::queries::{MAX_PAGE_SIZE, MIN_PAGE_SIZE};
+use crate::queries::{MAX_AUTO_BACKUP_KEEP, MAX_PAGE_SIZE, MIN_AUTO_BACKUP_KEEP, MIN_PAGE_SIZE};
 
 use super::{sqlx_error, CommandError, Db, DbState};
 
@@ -71,9 +71,20 @@ pub async fn save_settings(
     medium: Option<f64>,
     view: Option<String>,
     page_size: Option<i64>,
+    auto_backup_enabled: Option<bool>,
+    auto_backup_keep: Option<i64>,
 ) -> Result<(), CommandError> {
     let db = db.0.read().await;
-    save_settings_db(&db, low, medium, view, page_size).await
+    save_settings_db(
+        &db,
+        low,
+        medium,
+        view,
+        page_size,
+        auto_backup_enabled,
+        auto_backup_keep,
+    )
+    .await
 }
 
 pub(super) async fn save_settings_db(
@@ -82,6 +93,8 @@ pub(super) async fn save_settings_db(
     medium: Option<f64>,
     view: Option<String>,
     page_size: Option<i64>,
+    auto_backup_enabled: Option<bool>,
+    auto_backup_keep: Option<i64>,
 ) -> Result<(), CommandError> {
     let mut tx = db.begin().await.map_err(sqlx_error)?;
     if let (Some(low), Some(medium)) = (low, medium) {
@@ -150,6 +163,46 @@ pub(super) async fn save_settings_db(
             "INSERT INTO settings(key,value) VALUES('movements_page_size',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
         )
         .bind(page_size.to_string())
+        .execute(&mut *tx)
+        .await
+        .map_err(sqlx_error)?
+        .rows_affected();
+        if updated != 1 {
+            return Err(CommandError::new(
+                "database_error",
+                "No se pudo guardar la configuración.",
+            ));
+        }
+    }
+    if let Some(enabled) = auto_backup_enabled {
+        let updated = sqlx::query(
+            "INSERT INTO settings(key,value) VALUES('auto_backup_enabled',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        )
+        .bind(if enabled { "1" } else { "0" })
+        .execute(&mut *tx)
+        .await
+        .map_err(sqlx_error)?
+        .rows_affected();
+        if updated != 1 {
+            return Err(CommandError::new(
+                "database_error",
+                "No se pudo guardar la configuración.",
+            ));
+        }
+    }
+    if let Some(keep) = auto_backup_keep {
+        if !(MIN_AUTO_BACKUP_KEEP..=MAX_AUTO_BACKUP_KEEP).contains(&keep) {
+            return Err(CommandError::new(
+                "invalid_auto_backup_keep",
+                format!(
+                    "Los respaldos automáticos a conservar deben estar entre {MIN_AUTO_BACKUP_KEEP} y {MAX_AUTO_BACKUP_KEEP}."
+                ),
+            ));
+        }
+        let updated = sqlx::query(
+            "INSERT INTO settings(key,value) VALUES('auto_backup_keep',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        )
+        .bind(keep.to_string())
         .execute(&mut *tx)
         .await
         .map_err(sqlx_error)?

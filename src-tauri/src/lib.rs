@@ -22,6 +22,14 @@ pub fn run() {
                 app.state::<inventory::StartupNotice>().set(message);
             }
             app.manage(inventory::DbState::new(pool));
+            let handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                let state = handle.state::<inventory::DbState>();
+                let pool = state.pool().read().await;
+                if let Err(e) = inventory::backup::run_auto_backup_if_due(&pool, &path).await {
+                    eprintln!("Auto-backup skipped/failed: {}", e.message);
+                }
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -39,6 +47,7 @@ pub fn run() {
             inventory::settings::save_settings,
             inventory::backup::backup_database,
             inventory::backup::restore_database,
+            inventory::backup::list_auto_backups,
             inventory::db::take_startup_notice,
             queries::list_products,
             queries::list_presentations,

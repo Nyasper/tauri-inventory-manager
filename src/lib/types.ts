@@ -71,6 +71,15 @@ export interface AppSettings {
   stock_medium_threshold: number;
   default_view: DefaultView;
   movements_page_size: number;
+  auto_backup_enabled: boolean;
+  auto_backup_keep: number;
+}
+
+export interface AutoBackupEntry {
+  filename: string;
+  path: string;
+  size_bytes: number;
+  created_at: string;
 }
 
 export type StockStatus = "out" | "low" | "medium" | "high";

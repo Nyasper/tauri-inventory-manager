@@ -1,6 +1,9 @@
+use serde::Serialize;
 use sqlx::{sqlite::SqliteConnectOptions, Connection, Row, SqliteConnection};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use tauri::{async_runtime::RwLock, AppHandle, State};
+
+use crate::queries::get_settings_db;
 
 use super::{
     db::{connect, db_path, with_suffix},
@@ -389,4 +392,148 @@ pub async fn restore_database(
             )
         })?;
     restore_database_db(&db.0, &dest, Path::new(&src_path), &safety).await
+}
+
+#[derive(Serialize)]
+pub struct AutoBackupEntry {
+    pub filename: String,
+    pub path: String,
+    pub size_bytes: u64,
+    pub created_at: String,
+}
+
+/// Directorio donde se guardan los respaldos automáticos junto a la base viva.
+pub(crate) fn auto_backups_dir(live_db: &Path) -> PathBuf {
+    live_db
+        .parent()
+        .unwrap_or_else(|| Path::new("."))
+        .join("backups")
+}
+
+fn is_auto_backup_file(name: &str) -> bool {
+    name.starts_with("auto-") && name.ends_with(".db")
+}
+
+/// Convierte `auto-YYYYMMDD-HHMMSS.db` en `YYYY-MM-DD HH:MM:SS` (UTC).
+fn parse_auto_backup_timestamp(name: &str) -> String {
+    let stem = name
+        .strip_prefix("auto-")
+        .and_then(|s| s.strip_suffix(".db"))
+        .unwrap_or("");
+    if stem.len() >= 15 && stem.as_bytes()[8] == b'-' {
+        let d = &stem[0..8];
+        let t = &stem[9..15];
+        if d.bytes().all(|b| b.is_ascii_digit()) && t.bytes().all(|b| b.is_ascii_digit()) {
+            return format!(
+                "{}-{}-{} {}:{}:{}",
+                &d[0..4],
+                &d[4..6],
+                &d[6..8],
+                &t[0..2],
+                &t[2..4],
+                &t[4..6]
+            );
+        }
+    }
+    String::new()
+}
+
+fn rotate_auto_backups(dir: &Path, keep: usize) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    let mut files: Vec<(String, PathBuf)> = entries
+        .flatten()
+        .filter_map(|entry| {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if is_auto_backup_file(&name) && entry.path().is_file() {
+                Some((name, entry.path()))
+            } else {
+                None
+            }
+        })
+        .collect();
+    // Orden descendente por nombre (más reciente primero).
+    files.sort_by(|a, b| b.0.cmp(&a.0));
+    for (_, path) in files.into_iter().skip(keep) {
+        let _ = std::fs::remove_file(path);
+    }
+}
+
+pub(crate) fn list_auto_backups_in_dir(dir: &Path) -> Vec<AutoBackupEntry> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut items: Vec<AutoBackupEntry> = entries
+        .flatten()
+        .filter_map(|entry| {
+            let path = entry.path();
+            if !path.is_file() {
+                return None;
+            }
+            let filename = entry.file_name().to_string_lossy().into_owned();
+            if !is_auto_backup_file(&filename) {
+                return None;
+            }
+            let size_bytes = entry.metadata().map(|m| m.len()).unwrap_or(0);
+            let created_at = parse_auto_backup_timestamp(&filename);
+            Some(AutoBackupEntry {
+                filename,
+                path: path.to_string_lossy().into_owned(),
+                size_bytes,
+                created_at,
+            })
+        })
+        .collect();
+    items.sort_by(|a, b| b.filename.cmp(&a.filename));
+    items
+}
+
+/// Ejecuta un respaldo automático diario si está habilitado y aún no existe uno
+/// para el día UTC actual, rotando los archivos antiguos según `auto_backup_keep`.
+pub(crate) async fn run_auto_backup_if_due(db: &Db, live: &Path) -> Result<bool, CommandError> {
+    let settings = get_settings_db(db).await?;
+    if !settings.auto_backup_enabled {
+        return Ok(false);
+    }
+    let dir = auto_backups_dir(live);
+    if !dir.exists() {
+        std::fs::create_dir_all(&dir).map_err(|e| {
+            eprintln!("Auto-backup dir error: {e}");
+            CommandError::new(
+                "backup_failed",
+                "No se pudo crear la carpeta de respaldos automáticos.",
+            )
+        })?;
+    }
+    let (today, stamp): (String, String) =
+        sqlx::query_as("SELECT strftime('%Y%m%d', 'now'), strftime('%Y%m%d-%H%M%S', 'now')")
+            .fetch_one(db)
+            .await
+            .map_err(|e| {
+                eprintln!("Auto-backup timestamp error: {e}");
+                CommandError::new(
+                    "backup_failed",
+                    "No se pudo calcular la fecha del respaldo automático.",
+                )
+            })?;
+    let today_prefix = format!("auto-{today}-");
+    let already_exists = list_auto_backups_in_dir(&dir)
+        .iter()
+        .any(|entry| entry.filename.starts_with(&today_prefix));
+    let keep = settings.auto_backup_keep.max(1) as usize;
+    if already_exists {
+        rotate_auto_backups(&dir, keep);
+        return Ok(false);
+    }
+    let dest = dir.join(format!("auto-{stamp}.db"));
+    backup_database_db(db, &dest, live).await?;
+    rotate_auto_backups(&dir, keep);
+    Ok(true)
+}
+
+#[tauri::command]
+pub async fn list_auto_backups(app: AppHandle) -> Result<Vec<AutoBackupEntry>, CommandError> {
+    let live = db_path(&app)?;
+    Ok(list_auto_backups_in_dir(&auto_backups_dir(&live)))
 }

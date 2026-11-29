@@ -1407,17 +1407,19 @@ fn command_errors_expose_stable_codes() {
             "invalid_filter"
         );
 
-        let invalid_view = save_settings_db(&db, None, None, Some("inventada".into()), None)
-            .await
-            .unwrap_err();
+        let invalid_view =
+            save_settings_db(&db, None, None, Some("inventada".into()), None, None, None)
+                .await
+                .unwrap_err();
         assert_eq!(invalid_view.code, "invalid_view");
 
-        let invalid_thresholds = save_settings_db(&db, Some(10.0), Some(5.0), None, None)
-            .await
-            .unwrap_err();
+        let invalid_thresholds =
+            save_settings_db(&db, Some(10.0), Some(5.0), None, None, None, None)
+                .await
+                .unwrap_err();
         assert_eq!(invalid_thresholds.code, "invalid_thresholds");
 
-        let invalid_page_size = save_settings_db(&db, None, None, None, Some(5))
+        let invalid_page_size = save_settings_db(&db, None, None, None, Some(5), None, None)
             .await
             .unwrap_err();
         assert_eq!(invalid_page_size.code, "invalid_page_size");
@@ -1600,13 +1602,13 @@ fn save_settings_persists_valid_values() {
         use crate::queries::get_settings_db;
 
         let db = connect(Path::new(":memory:")).await.unwrap();
-        save_settings_db(&db, Some(3.0), Some(9.0), None, None)
+        save_settings_db(&db, Some(3.0), Some(9.0), None, None, None, None)
             .await
             .unwrap();
-        save_settings_db(&db, None, None, Some("products".into()), None)
+        save_settings_db(&db, None, None, Some("products".into()), None, None, None)
             .await
             .unwrap();
-        save_settings_db(&db, None, None, None, Some(200))
+        save_settings_db(&db, None, None, None, Some(200), None, None)
             .await
             .unwrap();
 
@@ -2409,13 +2411,60 @@ fn save_settings_upserts_missing_rows() {
         .await
         .unwrap();
 
-        save_settings_db(&db, Some(3.0), Some(15.0), Some("products".into()), None)
-            .await
-            .unwrap();
+        save_settings_db(
+            &db,
+            Some(3.0),
+            Some(15.0),
+            Some("products".into()),
+            None,
+            None,
+            None,
+        )
+        .await
+        .unwrap();
 
         let settings = get_settings_db(&db).await.unwrap();
         assert_eq!(settings.stock_low_threshold, 3.0);
         assert_eq!(settings.stock_medium_threshold, 15.0);
         assert_eq!(settings.default_view, "products");
+    });
+}
+
+#[test]
+fn auto_backup_creates_daily_snapshot_and_rotates_old_files() {
+    tauri::async_runtime::block_on(async {
+        let dir = temp_dir("auto-backup-rotation");
+        let live = dir.join("inventory.db");
+        let db = connect(&live).await.unwrap();
+        let _ = fixture(&db, "Agua").await;
+
+        save_settings_db(&db, None, None, None, None, Some(true), Some(2))
+            .await
+            .unwrap();
+
+        // Pre-poblar 3 respaldos antiguos ficticios para comprobar la rotación.
+        let backups = auto_backups_dir(&live);
+        std::fs::create_dir_all(&backups).unwrap();
+        for old in [
+            "auto-20200101-100000.db",
+            "auto-20200102-100000.db",
+            "auto-20200103-100000.db",
+        ] {
+            std::fs::write(backups.join(old), b"old").unwrap();
+        }
+        // Un archivo que no sigue el patrón `auto-*.db` nunca debe borrarse.
+        std::fs::write(backups.join("manual.db"), b"keep").unwrap();
+
+        assert!(run_auto_backup_if_due(&db, &live).await.unwrap());
+        // Segunda ejecución el mismo día es idempotente.
+        assert!(!run_auto_backup_if_due(&db, &live).await.unwrap());
+
+        let entries = list_auto_backups_in_dir(&backups);
+        assert_eq!(entries.len(), 2);
+        assert!(backups.join("manual.db").exists());
+        assert!(validate_backup(Path::new(&entries[0].path)).await.is_ok());
+
+        db.close().await;
+        let _ = std::fs::remove_dir_all(&dir);
     });
 }

@@ -58,4 +58,5 @@ DROP INDEX IF EXISTS products_category;
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT OR IGNORE INTO settings(key,value) VALUES
  ('stock_low_threshold','5'),('stock_medium_threshold','20'),('default_view','dashboard'),
- ('delete_password','admin'),('movements_page_size','50');
+ ('delete_password','admin'),('movements_page_size','50'),
+ ('auto_backup_enabled','1'),('auto_backup_keep','7');

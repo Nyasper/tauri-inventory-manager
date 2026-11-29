@@ -1,6 +1,7 @@
 import type { AppSettings, DefaultView } from "#lib/types.js";
 import {
   getSettings,
+  saveSettingsAutoBackup,
   saveSettingsDefaultView,
   saveSettingsPageSize,
   saveSettingsThresholds,
@@ -12,6 +13,8 @@ class SettingsService {
     stock_medium_threshold: 20,
     default_view: "dashboard",
     movements_page_size: 50,
+    auto_backup_enabled: true,
+    auto_backup_keep: 7,
   });
 
   async load(): Promise<void> {
@@ -32,6 +35,12 @@ class SettingsService {
   async savePageSize(pageSize: number): Promise<void> {
     await saveSettingsPageSize(pageSize);
     this.settings.movements_page_size = pageSize;
+  }
+
+  async saveAutoBackup(enabled: boolean, keep: number): Promise<void> {
+    await saveSettingsAutoBackup(enabled, keep);
+    this.settings.auto_backup_enabled = enabled;
+    this.settings.auto_backup_keep = keep;
   }
 }
 

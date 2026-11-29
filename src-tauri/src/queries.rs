@@ -11,6 +11,10 @@ pub(crate) const DEFAULT_PAGE_SIZE: i64 = 50;
 /// Rango permitido para el tamaño de página configurable.
 pub(crate) const MIN_PAGE_SIZE: i64 = 10;
 pub(crate) const MAX_PAGE_SIZE: i64 = 200;
+/// Retención por defecto y rango permitido de respaldos automáticos.
+pub(crate) const DEFAULT_AUTO_BACKUP_KEEP: i64 = 7;
+pub(crate) const MIN_AUTO_BACKUP_KEEP: i64 = 1;
+pub(crate) const MAX_AUTO_BACKUP_KEEP: i64 = 30;
 /// Cota defensiva del índice de página: evita desbordar el offset.
 const MAX_PAGE_INDEX: i64 = 10_000_000;
 
@@ -83,6 +87,8 @@ pub struct SettingsRow {
     pub stock_medium_threshold: f64,
     pub default_view: String,
     pub movements_page_size: i64,
+    pub auto_backup_enabled: bool,
+    pub auto_backup_keep: i64,
 }
 
 #[derive(Serialize)]
@@ -328,6 +334,8 @@ pub(crate) async fn get_settings_db(db: &Db) -> Result<SettingsRow, CommandError
         stock_medium_threshold: 20.0,
         default_view: "dashboard".into(),
         movements_page_size: DEFAULT_PAGE_SIZE,
+        auto_backup_enabled: true,
+        auto_backup_keep: DEFAULT_AUTO_BACKUP_KEEP,
     };
     for row in rows {
         let key: String = row.try_get("key").map_err(query_error)?;
@@ -359,6 +367,16 @@ pub(crate) async fn get_settings_db(db: &Db) -> Result<SettingsRow, CommandError
                 if let Ok(parsed) = value.parse::<i64>() {
                     if (MIN_PAGE_SIZE..=MAX_PAGE_SIZE).contains(&parsed) {
                         settings.movements_page_size = parsed;
+                    }
+                }
+            }
+            "auto_backup_enabled" => {
+                settings.auto_backup_enabled = value != "0" && value != "false";
+            }
+            "auto_backup_keep" => {
+                if let Ok(parsed) = value.parse::<i64>() {
+                    if (MIN_AUTO_BACKUP_KEEP..=MAX_AUTO_BACKUP_KEEP).contains(&parsed) {
+                        settings.auto_backup_keep = parsed;
                     }
                 }
             }

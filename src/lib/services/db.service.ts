@@ -3,6 +3,7 @@ import { feedbackService } from "#lib/services/feedback.service.svelte.js";
 import { toAppError } from "#lib/utils/errors.js";
 import type {
   AppSettings,
+  AutoBackupEntry,
   Category,
   DefaultView,
   DuplicateRecord,
@@ -396,6 +397,14 @@ export function saveSettingsPageSize(pageSize: number): Promise<void> {
   return invokeCommand("save_settings", { pageSize }, "Elementos por página actualizados.");
 }
 
+export function saveSettingsAutoBackup(enabled: boolean, keep: number): Promise<void> {
+  return invokeCommand(
+    "save_settings",
+    { autoBackupEnabled: enabled, autoBackupKeep: keep },
+    "Configuración de respaldos automáticos actualizada.",
+  );
+}
+
 /* --------------------------------- Backup -------------------------------- */
 
 export function backupDatabase(destPath: string): Promise<void> {
@@ -404,6 +413,10 @@ export function backupDatabase(destPath: string): Promise<void> {
 
 export function restoreDatabase(srcPath: string): Promise<void> {
   return invokeCommand("restore_database", { srcPath });
+}
+
+export function listAutoBackups(): Promise<AutoBackupEntry[]> {
+  return invokeCommand<AutoBackupEntry[]>("list_auto_backups");
 }
 
 /* ------------------------------- Exportación ----------------------------- */

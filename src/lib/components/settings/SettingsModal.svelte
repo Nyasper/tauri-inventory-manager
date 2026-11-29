@@ -18,10 +18,12 @@
   import { movementsService } from "#lib/services/movements.service.svelte.js";
   import { suppliersService } from "#lib/services/suppliers.service.svelte.js";
   import { feedbackService } from "#lib/services/feedback.service.svelte.js";
+  import { listAutoBackups } from "#lib/services/db.service.js";
+  import { formatDateTime } from "#lib/utils/format.js";
   import { errorMessage } from "#lib/utils/errors.js";
   import { modalService } from "#lib/services/modal.service.svelte.js";
   import { appDataService } from "#lib/services/app-data.service.svelte.js";
-  import type { DefaultView } from "#lib/types.js";
+  import type { AutoBackupEntry, DefaultView } from "#lib/types.js";
   import { accentService, ACCENTS } from "#lib/services/accent.service.svelte.js";
   import { CATEGORY_COLORS, newCategoryDraft, type CategoryDraft } from "#lib/category-draft.js";
 
@@ -29,8 +31,36 @@
   let mediumThreshold = $state<number | null>(settingsService.settings.stock_medium_threshold);
   let defaultViewInput = $state(settingsService.settings.default_view);
   let pageSizeInput = $state(String(settingsService.settings.movements_page_size));
+  let autoBackupEnabled = $state(settingsService.settings.auto_backup_enabled);
+  let autoBackupKeep = $state(String(settingsService.settings.auto_backup_keep));
+  let autoBackups = $state.raw<AutoBackupEntry[]>([]);
   let editingCategory = $state<CategoryDraft | null>(null);
   let busy = $state(false);
+
+  const autoBackupKeepOptions: SelectOption[] = [
+    { value: "3", label: "3 respaldos" },
+    { value: "7", label: "7 respaldos" },
+    { value: "14", label: "14 respaldos" },
+    { value: "30", label: "30 respaldos" },
+  ];
+
+  function refreshAutoBackups() {
+    void listAutoBackups()
+      .then((entries) => {
+        autoBackups = entries;
+      })
+      .catch(() => {
+        autoBackups = [];
+      });
+  }
+
+  refreshAutoBackups();
+
+  function formatBytes(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
 
   const appVersion = getAppVersion();
 
@@ -75,6 +105,8 @@
     mediumThreshold = next.mediumThreshold;
     defaultViewInput = next.defaultView;
     pageSizeInput = next.pageSize;
+    autoBackupEnabled = next.autoBackupEnabled;
+    autoBackupKeep = next.autoBackupKeep;
     lastSynced = next;
   }
 
@@ -83,6 +115,8 @@
     mediumThreshold: number;
     defaultView: DefaultView;
     pageSize: string;
+    autoBackupEnabled: boolean;
+    autoBackupKeep: string;
   }
 
   function snapshotSettings(): SettingsSnapshot {
@@ -92,6 +126,8 @@
       mediumThreshold: settings.stock_medium_threshold,
       defaultView: settings.default_view,
       pageSize: String(settings.movements_page_size),
+      autoBackupEnabled: settings.auto_backup_enabled,
+      autoBackupKeep: String(settings.auto_backup_keep),
     };
   }
 
@@ -108,15 +144,29 @@
         lowThreshold === lastSynced.lowThreshold &&
         mediumThreshold === lastSynced.mediumThreshold &&
         defaultViewInput === lastSynced.defaultView &&
-        pageSizeInput === lastSynced.pageSize;
+        pageSizeInput === lastSynced.pageSize &&
+        autoBackupEnabled === lastSynced.autoBackupEnabled &&
+        autoBackupKeep === lastSynced.autoBackupKeep;
       lastSynced = next;
       if (!untouched) return;
       lowThreshold = next.lowThreshold;
       mediumThreshold = next.mediumThreshold;
       defaultViewInput = next.defaultView;
       pageSizeInput = next.pageSize;
+      autoBackupEnabled = next.autoBackupEnabled;
+      autoBackupKeep = next.autoBackupKeep;
     });
   });
+
+  async function saveAutoBackupSettings(enabled: boolean, keep: number) {
+    try {
+      await settingsService.saveAutoBackup(enabled, keep);
+    } catch (e) {
+      feedbackService.error(errorMessage(e));
+      await settingsService.load().catch(() => {});
+      syncSettingsInputs();
+    }
+  }
 
   async function saveDefaultView(event: Event) {
     const view = (event.currentTarget as HTMLSelectElement).value as DefaultView;
@@ -195,20 +245,12 @@
     }
   }
 
-  async function restoreBackup() {
+  async function restoreBackupFromPath(path: string, label?: string) {
     if (busy) return;
-    let path: string | null;
-    try {
-      path = await backupService.pickRestoreFile();
-    } catch (e) {
-      feedbackService.error(errorMessage(e));
-      return;
-    }
-    if (!path) return;
-    const ok = await modalService.confirm(
-      "Se reemplazarán todos los datos actuales por los del respaldo seleccionado. Esta acción no se puede deshacer.",
-      "Restaurar respaldo",
-    );
+    const message = label
+      ? `Se reemplazarán todos los datos actuales por el respaldo «${label}». Esta acción no se puede deshacer.`
+      : "Se reemplazarán todos los datos actuales por los del respaldo seleccionado. Esta acción no se puede deshacer.";
+    const ok = await modalService.confirm(message, "Restaurar respaldo");
     if (!ok) return;
     busy = true;
     try {
@@ -224,6 +266,7 @@
         movementsService.load(),
       ]);
       syncSettingsInputs();
+      refreshAutoBackups();
       appDataService.notifyChanged();
       feedbackService.success("Base de datos restaurada correctamente.");
     } catch (e) {
@@ -231,6 +274,19 @@
     } finally {
       busy = false;
     }
+  }
+
+  async function restoreBackup() {
+    if (busy) return;
+    let path: string | null;
+    try {
+      path = await backupService.pickRestoreFile();
+    } catch (e) {
+      feedbackService.error(errorMessage(e));
+      return;
+    }
+    if (!path) return;
+    await restoreBackupFromPath(path);
   }
 </script>
 
@@ -400,6 +456,57 @@
       {#if busy}
         <p class="hint backup-busy">Procesando…</p>
       {/if}
+
+      <div class="auto-backup">
+        <label class="checkbox-label">
+          <input
+            type="checkbox"
+            checked={autoBackupEnabled}
+            onchange={(e) => {
+              const checked = e.currentTarget.checked;
+              autoBackupEnabled = checked;
+              void saveAutoBackupSettings(checked, Number(autoBackupKeep));
+            }}
+          />
+          <span>Respaldo automático diario al iniciar</span>
+        </label>
+        <div class="auto-backup-keep">
+          <Select
+            label="Conservar últimos"
+            value={autoBackupKeep}
+            disabled={!autoBackupEnabled}
+            options={autoBackupKeepOptions}
+            onchange={(e) => {
+              const val = (e.currentTarget as HTMLSelectElement).value;
+              autoBackupKeep = val;
+              void saveAutoBackupSettings(autoBackupEnabled, Number(val));
+            }}
+          />
+        </div>
+        {#if autoBackups.length > 0}
+          <div class="auto-backup-list">
+            <span class="auto-backup-heading">Respaldos automáticos recientes</span>
+            <ul>
+              {#each autoBackups as entry (entry.filename)}
+                <li>
+                  <span class="auto-backup-meta">
+                    <strong>{formatDateTime(entry.created_at) || entry.filename}</strong>
+                    <span class="auto-backup-size">{formatBytes(entry.size_bytes)}</span>
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={busy}
+                    onclick={() => restoreBackupFromPath(entry.path, entry.filename)}
+                  >
+                    Restaurar
+                  </Button>
+                </li>
+              {/each}
+            </ul>
+          </div>
+        {/if}
+      </div>
     </section>
 
     {#await appVersion then version}
@@ -465,6 +572,78 @@
   .backup-busy {
     margin-top: 0.5rem;
     margin-bottom: 0;
+  }
+
+  .auto-backup {
+    margin-top: 0.875rem;
+    padding-top: 0.875rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+
+  .checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .auto-backup-keep {
+    max-width: 220px;
+  }
+
+  .auto-backup-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    margin-top: 0.25rem;
+  }
+
+  .auto-backup-heading {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .auto-backup-list ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    max-height: 160px;
+    overflow-y: auto;
+  }
+
+  .auto-backup-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.375rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    font-size: 0.8125rem;
+  }
+
+  .auto-backup-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .auto-backup-size {
+    font-size: 0.75rem;
+    color: var(--text-muted);
   }
 
   .accents {
