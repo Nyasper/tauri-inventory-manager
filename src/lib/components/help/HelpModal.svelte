@@ -4,8 +4,14 @@
   import Button from "#lib/components/ui/Button.svelte";
   import Badge from "#lib/components/ui/Badge.svelte";
   import StockBadge from "#lib/components/ui/StockBadge.svelte";
+  import SearchInput from "#lib/components/ui/SearchInput.svelte";
   import { modalService } from "#lib/services/modal.service.svelte.js";
   import { normalizeSearch } from "#lib/utils/search.js";
+  import {
+    searchHelpEntries,
+    type HelpEntry,
+    type HelpSectionId,
+  } from "#lib/components/help/help-index.js";
   import type { Shortcut } from "#lib/services/keybindings.service.js";
   import {
     BookOpen,
@@ -15,7 +21,6 @@
     Truck,
     Settings,
     CircleHelp,
-    Search,
     ShieldCheck,
     TriangleAlert,
     Info,
@@ -24,68 +29,23 @@
     KeyRound,
   } from "@lucide/svelte";
 
-  type SectionId =
-    "general" | "dashboard" | "products" | "movements" | "suppliers" | "settings" | "faq";
+  type SectionId = HelpSectionId;
 
   interface SectionMeta {
     id: SectionId;
     title: string;
     icon: typeof BookOpen;
     badge?: string;
-    keywords: string;
   }
 
   const SECTIONS: SectionMeta[] = [
-    {
-      id: "general",
-      title: "Visión General",
-      icon: BookOpen,
-      keywords:
-        "introduccion local sqlite inventory.db privacidad atajos teclado f1 ctrl barra lateral sidebar cabecera tema oscuro claro cambios sin guardar",
-    },
-    {
-      id: "dashboard",
-      title: "Dashboard",
-      icon: LayoutDashboard,
-      keywords:
-        "panel control kpi indicadores tarjetas stock por agotarse movimientos recientes accesos rapidos resumen",
-    },
-    {
-      id: "products",
-      title: "Productos y Stock",
-      icon: Boxes,
-      keywords:
-        "catalogo presentaciones factores conversion unidad base stock bajo medio alto sin stock alertas limites personalizados archivar eliminar duplicados paginacion exportar csv",
-    },
-    {
-      id: "movements",
-      title: "Movimientos",
-      icon: ArrowLeftRight,
-      keywords:
-        "entradas salidas ajustes inventario motivo notas anulacion anular eliminar lote purgar historial filtros fechas paginacion fracciones decimales proveedor exportar csv pdf",
-    },
-    {
-      id: "suppliers",
-      title: "Proveedores",
-      icon: Truck,
-      keywords:
-        "fabricantes distribuidores contactos telefono email whatsapp observaciones archivar restaurar eliminar entradas",
-    },
-    {
-      id: "settings",
-      title: "Configuración",
-      icon: Settings,
-      keywords:
-        "ajustes limites globales color acento tema vista por defecto movimientos por pagina categorias iconos copias seguridad backup respaldo restaurar contraseña administrador",
-    },
-    {
-      id: "faq",
-      title: "Preguntas Frecuentes",
-      icon: CircleHelp,
-      badge: "FAQ",
-      keywords:
-        "duplicado ya existe archivado factor conversion bloquear archivar stock cero anular entrada eliminar historial trasladar computadora respaldo",
-    },
+    { id: "general", title: "Visión General", icon: BookOpen },
+    { id: "dashboard", title: "Dashboard", icon: LayoutDashboard },
+    { id: "products", title: "Productos y Stock", icon: Boxes },
+    { id: "movements", title: "Movimientos", icon: ArrowLeftRight },
+    { id: "suppliers", title: "Proveedores", icon: Truck },
+    { id: "settings", title: "Configuración", icon: Settings },
+    { id: "faq", title: "Preguntas Frecuentes", icon: CircleHelp, badge: "FAQ" },
   ];
 
   let { shortcuts = [] }: { shortcuts?: Shortcut[] } = $props();
@@ -93,17 +53,39 @@
   let activeSection = $state<SectionId>("general");
   let searchQuery = $state("");
 
-  // Search filter helper
+  const hasQuery = $derived(normalizeSearch(searchQuery) !== "");
+  const matchedEntries = $derived<HelpEntry[]>(hasQuery ? searchHelpEntries(searchQuery) : []);
+
+  const matchesBySection = $derived.by(() => {
+    const counts: Partial<Record<SectionId, number>> = {};
+    for (const entry of matchedEntries) {
+      counts[entry.section] = (counts[entry.section] ?? 0) + 1;
+    }
+    return counts;
+  });
+
   const filteredSections = $derived.by(() => {
     const q = normalizeSearch(searchQuery);
     if (!q) return SECTIONS;
-    return SECTIONS.filter((s) => {
-      if (normalizeSearch(s.title).includes(q)) return true;
-      if (normalizeSearch(s.id).includes(q)) return true;
-      if (s.keywords.includes(q)) return true;
-      return false;
-    });
+    return SECTIONS.filter(
+      (s) =>
+        (matchesBySection[s.id] ?? 0) > 0 ||
+        normalizeSearch(s.title).includes(q) ||
+        normalizeSearch(s.id).includes(q),
+    );
   });
+
+  const activeSectionMatches = $derived(
+    matchedEntries.filter((entry) => entry.section === activeSection),
+  );
+
+  const matchedFaqIndices = $derived(
+    new Set(
+      matchedEntries
+        .filter((entry) => entry.section === "faq" && entry.faqIndex !== undefined)
+        .map((entry) => entry.faqIndex as number),
+    ),
+  );
 
   function selectSection(id: SectionId) {
     activeSection = id;
@@ -126,20 +108,19 @@
   <div class="help-container">
     <!-- Barra de navegación lateral del manual -->
     <nav class="help-nav" aria-label="Secciones del manual">
-      <div class="search-box">
-        <Search size={15} />
-        <input
-          type="text"
-          class="search-input"
-          placeholder="Buscar tema..."
+      <div class="nav-search">
+        <SearchInput
+          compact
+          placeholder="Buscar en el manual..."
           bind:value={searchQuery}
-          aria-label="Buscar en el manual"
+          ariaLabel="Buscar en el manual"
         />
       </div>
 
       <div class="nav-list">
         {#each filteredSections as section (section.id)}
           {const Icon = section.icon}
+          {const count = matchesBySection[section.id] ?? 0}
           <button
             type="button"
             class={["nav-tab", { active: activeSection === section.id }]}
@@ -147,7 +128,9 @@
           >
             <Icon size={16} />
             <span class="tab-label">{section.title}</span>
-            {#if section.badge}
+            {#if hasQuery && count > 0}
+              <span class="tab-badge">{count}</span>
+            {:else if section.badge}
               <span class="tab-badge">{section.badge}</span>
             {/if}
           </button>
@@ -159,6 +142,22 @@
 
     <!-- Área de contenido de la sección activa -->
     <article class="help-content">
+      {#if hasQuery && activeSectionMatches.length > 0}
+        <div class="search-summary" role="status">
+          <span class="search-summary-title">
+            {activeSectionMatches.length} coincidencia{activeSectionMatches.length === 1 ? "" : "s"} en
+            esta sección:
+          </span>
+          <ul class="search-hits">
+            {#each activeSectionMatches as match (match.heading)}
+              <li>
+                <strong>{match.heading}</strong>
+                <span>{match.content}</span>
+              </li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
       {#if activeSection === "general"}
         <div class="topic">
           <h2><BookOpen size={20} class="topic-icon" /> Introducción</h2>
@@ -658,7 +657,7 @@
           </p>
 
           <div class="faq-list">
-            <details class="faq-item" open>
+            <details class="faq-item" open={!hasQuery || matchedFaqIndices.has(0)}>
               <summary>
                 ¿Por qué el sistema dice que un producto "ya existe" si no lo veo en la lista?
               </summary>
@@ -672,7 +671,7 @@
               </div>
             </details>
 
-            <details class="faq-item">
+            <details class="faq-item" open={matchedFaqIndices.has(1)}>
               <summary>
                 ¿Por qué no puedo cambiar el factor de conversión o la unidad base de un producto?
               </summary>
@@ -686,7 +685,7 @@
               </div>
             </details>
 
-            <details class="faq-item">
+            <details class="faq-item" open={matchedFaqIndices.has(2)}>
               <summary>¿Por qué el botón de archivar producto está deshabilitado?</summary>
               <div class="faq-body">
                 Por seguridad contable, un producto <strong>
@@ -697,7 +696,7 @@
               </div>
             </details>
 
-            <details class="faq-item">
+            <details class="faq-item" open={matchedFaqIndices.has(3)}>
               <summary>
                 ¿Puedo eliminar un movimiento si me equivoqué en la cantidad o producto?
               </summary>
@@ -711,7 +710,7 @@
               </div>
             </details>
 
-            <details class="faq-item">
+            <details class="faq-item" open={matchedFaqIndices.has(4)}>
               <summary>¿Por qué el sistema me impide anular una Entrada de mercadería?</summary>
               <div class="faq-body">
                 Anular una Entrada requiere restar ese stock de las existencias actuales. Si después
@@ -721,7 +720,7 @@
               </div>
             </details>
 
-            <details class="faq-item">
+            <details class="faq-item" open={matchedFaqIndices.has(5)}>
               <summary>¿Cómo traslado mi inventario a otra computadora?</summary>
               <div class="faq-body">
                 <ol>
@@ -786,27 +785,51 @@
     overflow: hidden;
   }
 
-  .search-box {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.4rem 0.6rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--surface-2);
-    color: var(--text-muted);
+  .nav-search {
     margin-bottom: 0.5rem;
     flex-shrink: 0;
   }
 
-  .search-input {
-    flex: 1;
-    border: none;
-    outline: none;
-    background: transparent;
+  .search-summary {
+    margin-bottom: 1.25rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--primary-soft);
+  }
+
+  .search-summary-title {
+    display: block;
     font-size: 0.8125rem;
-    color: var(--text);
-    min-width: 0;
+    font-weight: 600;
+    color: var(--primary);
+    margin-bottom: 0.5rem;
+  }
+
+  .search-hits {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .search-hits li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+
+  .search-hits li span {
+    color: var(--text-muted);
+    display: -webkit-box;
+    line-clamp: 2;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
   .nav-list {
