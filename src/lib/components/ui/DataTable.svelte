@@ -4,8 +4,8 @@
   import type { Snippet } from "svelte";
   import type { AppColumnMeta, AppTable } from "#lib/components/ui/table.js";
   import { formatNumber } from "#lib/utils/format.js";
+  import SearchInput from "#lib/components/ui/SearchInput.svelte";
   import {
-    Search,
     ChevronUp,
     ChevronDown,
     ChevronsLeft,
@@ -56,15 +56,11 @@
 <div class={["table-wrap", { "fill-height": fillHeight }]}>
   {#if showSearch}
     <div class="search">
-      <Search size={16} />
-      <input
-        type="text"
-        class="search-input"
+      <SearchInput
         placeholder={searchPlaceholder}
-        aria-label={searchPlaceholder}
-        autocomplete="off"
+        ariaLabel={searchPlaceholder}
         value={table.atoms.globalFilter.get() ?? ""}
-        oninput={(event) => table.setGlobalFilter(event.currentTarget.value)}
+        oninput={(value) => table.setGlobalFilter(value)}
       />
     </div>
   {/if}
@@ -248,24 +244,7 @@
   }
 
   .search {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--surface);
-    color: var(--text-muted);
     max-width: 320px;
-  }
-
-  .search-input {
-    flex: 1;
-    border: none;
-    outline: none;
-    background: transparent;
-    padding: 0.5rem 0;
-    color: var(--text);
   }
 
   .table {

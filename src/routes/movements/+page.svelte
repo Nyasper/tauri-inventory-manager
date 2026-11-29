@@ -13,6 +13,7 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import Select from "#lib/components/ui/Select.svelte";
+  import SearchInput from "#lib/components/ui/SearchInput.svelte";
   import MovementFormModal from "#lib/components/movements/MovementFormModal.svelte";
   import MovementDetailModal from "#lib/components/movements/MovementDetailModal.svelte";
   import EditMovementSupplierModal from "#lib/components/movements/EditMovementSupplierModal.svelte";
@@ -275,15 +276,15 @@
   </div>
 
   <div class="filter-grid">
-    <label>
-      Buscar
-      <input
-        class="field"
+    <div class="search-field">
+      <span class="field-label">Buscar</span>
+      <SearchInput
         bind:value={searchInput}
         placeholder="Producto, proveedor, notas, motivo…"
-        aria-label="Buscar movimientos"
+        ariaLabel="Buscar movimientos"
+        onClear={() => (search = "")}
       />
-    </label>
+    </div>
     <div>
       <Select
         label="Producto"
@@ -514,6 +515,18 @@
     margin-bottom: 0.75rem;
     color: var(--warning);
     font-size: 0.8125rem;
+  }
+
+  .search-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+  }
+
+  .field-label {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-muted);
   }
 
   .actions {

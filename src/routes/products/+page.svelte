@@ -23,6 +23,7 @@
   import { formatNumber } from "#lib/utils/format.js";
   import { normalizeSearch } from "#lib/utils/search.js";
   import Select from "#lib/components/ui/Select.svelte";
+  import SearchInput from "#lib/components/ui/SearchInput.svelte";
   import Button from "#lib/components/ui/Button.svelte";
   import { exportService } from "#lib/services/export.service.js";
   import { feedbackService } from "#lib/services/feedback.service.svelte.js";
@@ -37,6 +38,7 @@
     Archive,
     Undo2,
     Download,
+    X,
   } from "@lucide/svelte";
   import EmptyState from "#lib/components/ui/EmptyState.svelte";
 
@@ -76,6 +78,17 @@
     const url = new URL(page.url.href);
     url.searchParams.delete("id");
     void goto(url, { replace: true, shallow: true }).catch(() => {});
+  }
+
+  const hasActiveFilters = $derived(
+    search.trim() !== "" || categoryFilter !== "" || stockFilter !== "" || Boolean(targetId),
+  );
+
+  function clearFilters() {
+    search = "";
+    categoryFilter = "";
+    if (stockFilter) setStockFilter("");
+    if (targetId) clearTarget();
   }
 
   // La lista de archivados refleja la URL; el efecto vive en la página, no en
@@ -275,19 +288,20 @@
   </label>
   {#if targetId}<Button variant="secondary" onclick={clearTarget}>Ver todos</Button>{/if}
   <div class="search">
-    <Search size={16} />
-    <input
-      class="search-input"
+    <SearchInput
       placeholder="Buscar productos..."
-      aria-label="Buscar productos"
+      ariaLabel="Buscar productos"
       bind:value={search}
-      autocomplete="off"
     />
   </div>
 
   <div class="filter">
     <Select ariaLabel="Categoría" bind:value={categoryFilter} options={categoryOptions} />
   </div>
+
+  {#if hasActiveFilters}
+    <Button variant="secondary" icon={X} onclick={clearFilters}>Limpiar filtros</Button>
+  {/if}
 
   <div class="spacer"></div>
 
@@ -461,24 +475,7 @@
   }
 
   .search {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--surface);
-    color: var(--text-muted);
     width: 260px;
-  }
-
-  .search-input {
-    flex: 1;
-    border: none;
-    outline: none;
-    background: transparent;
-    padding: 0.5rem 0;
-    color: var(--text);
   }
 
   .filter {
