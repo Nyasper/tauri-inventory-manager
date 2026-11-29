@@ -3,6 +3,7 @@
   import type { RowData } from "@tanstack/svelte-table";
   import type { Snippet } from "svelte";
   import type { AppColumnMeta, AppTable } from "#lib/components/ui/table.js";
+  import { formatNumber } from "#lib/utils/format.js";
   import {
     Search,
     ChevronUp,
@@ -89,7 +90,13 @@
                 <button
                   class="th-sort"
                   type="button"
-                  aria-label={`Ordenar por ${header.id.replace(/_/g, " ")}`}
+                  aria-label={`Ordenar por ${
+                    typeof header.column.columnDef.header === "function"
+                      ? String(header.column.columnDef.header(header.getContext()))
+                      : typeof header.column.columnDef.header === "string"
+                        ? header.column.columnDef.header
+                        : header.id.replace(/_/g, " ")
+                  }`}
                   onclick={header.column.getToggleSortingHandler()}
                 >
                   <FlexRender {header} />
@@ -162,7 +169,10 @@
 
   {#if showPagination && pageCount > 1}
     <nav class="pager" aria-label="Paginación de la tabla">
-      <span class="pager-info">Página {pageIndex + 1} de {pageCount} · {rowCount} en total</span>
+      <span class="pager-info">
+        Página {formatNumber(pageIndex + 1)} de {formatNumber(pageCount)} · {formatNumber(rowCount)} en
+        total
+      </span>
       <div class="pager-buttons">
         <button
           class="pager-btn"

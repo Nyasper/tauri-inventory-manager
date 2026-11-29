@@ -43,7 +43,13 @@
   }
 </script>
 
-<div class="editor">
+<form
+  class="editor"
+  onsubmit={(e) => {
+    e.preventDefault();
+    void save();
+  }}
+>
   <Input label="Nombre" placeholder="Nombre de la categoría" bind:value={draft.name} />
   <span class="field-label">Color</span>
   <div class="cat-colors">
@@ -65,11 +71,11 @@
   {/if}
   <div class="actions">
     <Button variant="secondary" size="sm" disabled={saving} onclick={onCancel}>Cancelar</Button>
-    <Button size="sm" disabled={!canSave} onclick={save}>
+    <Button type="submit" size="sm" disabled={!canSave}>
       {saving ? "Guardando…" : draft.id === null ? "Crear" : "Guardar"}
     </Button>
   </div>
-</div>
+</form>
 
 <style>
   .editor {

@@ -43,26 +43,33 @@
   hasUnsavedChanges={dirty}
   isBusy={isSaving}
 >
-  <p class="hint">
-    La contraseña de administrador protege la eliminación masiva de movimientos y la eliminación
-    definitiva de productos y proveedores archivados. La inicial es «admin».
-  </p>
-  <div>
-    <Input label="Contraseña actual" type="password" bind:value={currentPassword} />
-  </div>
-  <div class="grid">
-    <Input label="Nueva contraseña" type="password" bind:value={newPassword} />
-    <Input label="Repetir nueva contraseña" type="password" bind:value={confirmPassword} />
-  </div>
-  {#if newPassword !== "" && confirmPassword !== "" && newPassword !== confirmPassword}
-    <p class="validation" role="status">Las contraseñas nuevas no coinciden.</p>
-  {/if}
-  {#if error}<p class="error" role="alert">{error}</p>{/if}
-  <div class="section-action">
-    <Button variant="secondary" icon={KeyRound} disabled={!canChange} onclick={updatePassword}>
-      {isSaving ? "Cambiando…" : "Cambiar contraseña"}
-    </Button>
-  </div>
+  <form
+    onsubmit={(e) => {
+      e.preventDefault();
+      void updatePassword();
+    }}
+  >
+    <p class="hint">
+      La contraseña de administrador protege la eliminación masiva de movimientos y la eliminación
+      definitiva de productos y proveedores archivados. La inicial es «admin».
+    </p>
+    <div>
+      <Input label="Contraseña actual" type="password" bind:value={currentPassword} />
+    </div>
+    <div class="grid">
+      <Input label="Nueva contraseña" type="password" bind:value={newPassword} />
+      <Input label="Repetir nueva contraseña" type="password" bind:value={confirmPassword} />
+    </div>
+    {#if newPassword !== "" && confirmPassword !== "" && newPassword !== confirmPassword}
+      <p class="validation" role="status">Las contraseñas nuevas no coinciden.</p>
+    {/if}
+    {#if error}<p class="error" role="alert">{error}</p>{/if}
+    <div class="section-action">
+      <Button type="submit" variant="secondary" icon={KeyRound} disabled={!canChange}>
+        {isSaving ? "Cambiando…" : "Cambiar contraseña"}
+      </Button>
+    </div>
+  </form>
 </Modal>
 
 <style>

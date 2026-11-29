@@ -163,42 +163,49 @@
   hasUnsavedChanges={dirty}
   isBusy={deleting}
 >
-  <p class="hint">
-    Borra movimientos del historial por cantidad (los más recientes o los más antiguos) o por fecha.
-    El stock actual de los productos no cambia.
-  </p>
-  <div class="grid">
-    <Select label="Qué borrar" bind:value={mode} options={modeOptions} />
-    {#if needsCount}
-      <NumericInput label="Cantidad" bind:value={count} integer min={1} />
-    {/if}
-  </div>
-  {#if needsFrom || needsTo}
-    <div class="grid dates">
-      {#if needsFrom}
-        <Input label="Desde" type="date" bind:value={from} />
-      {/if}
-      {#if needsTo}
-        <Input label="Hasta" type="date" bind:value={to} />
+  <form
+    onsubmit={(e) => {
+      e.preventDefault();
+      void deleteMovements();
+    }}
+  >
+    <p class="hint">
+      Borra movimientos del historial por cantidad (los más recientes o los más antiguos) o por
+      fecha. El stock actual de los productos no cambia.
+    </p>
+    <div class="grid">
+      <Select label="Qué borrar" bind:value={mode} options={modeOptions} />
+      {#if needsCount}
+        <NumericInput label="Cantidad" bind:value={count} integer min={1} />
       {/if}
     </div>
-  {/if}
-  <div class="password">
-    <Input label="Contraseña de administrador" type="password" bind:value={password} />
-  </div>
-  {#if filterError}
-    <p class="validation" role="status">{filterError}</p>
-  {:else if countError}
-    <p class="error" role="alert">{countError}</p>
-  {:else}
-    <p class="matched-movements" aria-live="polite">{matchedMovementsText}</p>
-  {/if}
-  {#if deleteError}<p class="error" role="alert">{deleteError}</p>{/if}
-  <div class="section-action">
-    <Button variant="danger" icon={Trash} disabled={!canDelete} onclick={deleteMovements}>
-      {deleting ? "Eliminando…" : "Eliminar movimientos"}
-    </Button>
-  </div>
+    {#if needsFrom || needsTo}
+      <div class="grid dates">
+        {#if needsFrom}
+          <Input label="Desde" type="date" bind:value={from} />
+        {/if}
+        {#if needsTo}
+          <Input label="Hasta" type="date" bind:value={to} />
+        {/if}
+      </div>
+    {/if}
+    <div class="password">
+      <Input label="Contraseña de administrador" type="password" bind:value={password} />
+    </div>
+    {#if filterError}
+      <p class="validation" role="status">{filterError}</p>
+    {:else if countError}
+      <p class="error" role="alert">{countError}</p>
+    {:else}
+      <p class="matched-movements" aria-live="polite">{matchedMovementsText}</p>
+    {/if}
+    {#if deleteError}<p class="error" role="alert">{deleteError}</p>{/if}
+    <div class="section-action">
+      <Button type="submit" variant="danger" icon={Trash} disabled={!canDelete}>
+        {deleting ? "Eliminando…" : "Eliminar movimientos"}
+      </Button>
+    </div>
+  </form>
 </Modal>
 
 <style>

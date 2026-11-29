@@ -405,3 +405,19 @@ export function backupDatabase(destPath: string): Promise<void> {
 export function restoreDatabase(srcPath: string): Promise<void> {
   return invokeCommand("restore_database", { srcPath });
 }
+
+/* ------------------------------- Exportación ----------------------------- */
+
+export function exportProductsCsv(destPath: string, archivedOnly = false): Promise<number> {
+  return invokeCommand<number>("export_products_csv", { destPath, archivedOnly });
+}
+
+export function exportMovementsCsv(
+  destPath: string,
+  filters: MovementFilters = {},
+): Promise<number> {
+  return invokeCommand<number>("export_movements_csv", {
+    destPath,
+    filters: toMovementQuery(filters),
+  });
+}

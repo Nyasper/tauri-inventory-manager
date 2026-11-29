@@ -132,13 +132,15 @@ const ACTIONS: Record<ShortcutId, () => void> = {
   "view-suppliers": () => navigateToView("view-suppliers"),
 };
 
+const IS_MAC = typeof navigator !== "undefined" && /mac/i.test(navigator.platform);
+
 function matches(event: KeyboardEvent, combo: KeyCombo): boolean {
+  const primaryMod = IS_MAC ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
   return (
     event.key.toLowerCase() === combo.key.toLowerCase() &&
-    event.ctrlKey === !!combo.ctrl &&
+    (combo.ctrl ? primaryMod : !event.ctrlKey && !event.metaKey) &&
     event.shiftKey === !!combo.shift &&
-    event.altKey === !!combo.alt &&
-    !event.metaKey
+    event.altKey === !!combo.alt
   );
 }
 

@@ -89,7 +89,13 @@
   isBusy={saving}
   width="md"
 >
-  <div class="form">
+  <form
+    class="form"
+    onsubmit={(e) => {
+      e.preventDefault();
+      void save();
+    }}
+  >
     <Input label="Nombre" bind:value={name} placeholder="Nombre del proveedor" />
     <section class="contacts">
       <div class="section-head">
@@ -134,14 +140,14 @@
       <p class="error" role="alert">{error.message}</p>
       <DuplicateHint {name} {error} recordType="supplier" currentId={initialSupplier?.id} />
     {/if}
-  </div>
+  </form>
 
   {#snippet footer()}
     <Button variant="secondary" disabled={saving} onclick={() => modalService.requestClose()}>
       Cancelar
     </Button>
     <Button disabled={!canSave} onclick={save}>
-      {initialSupplier ? "Guardar" : "Crear"}
+      {saving ? "Guardando…" : initialSupplier ? "Guardar" : "Crear"}
     </Button>
   {/snippet}
 </Modal>

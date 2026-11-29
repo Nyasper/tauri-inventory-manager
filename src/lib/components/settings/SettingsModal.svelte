@@ -34,11 +34,12 @@
 
   const appVersion = getAppVersion();
 
-  const dirty = $derived(
+  const thresholdsDirty = $derived(
     lowThreshold !== settingsService.settings.stock_low_threshold ||
-      mediumThreshold !== settingsService.settings.stock_medium_threshold ||
-      editingCategory !== null,
+      mediumThreshold !== settingsService.settings.stock_medium_threshold,
   );
+
+  const dirty = $derived(thresholdsDirty || editingCategory !== null);
 
   const thresholdsValid = $derived(
     lowThreshold !== null &&
@@ -266,7 +267,7 @@
         </div>
       </div>
       <div class="section-action">
-        <Button size="sm" disabled={!thresholdsValid} onclick={saveThresholds}>
+        <Button size="sm" disabled={!thresholdsValid || !thresholdsDirty} onclick={saveThresholds}>
           Guardar límites globales
         </Button>
       </div>

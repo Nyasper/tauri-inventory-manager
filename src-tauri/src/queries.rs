@@ -246,7 +246,7 @@ pub(crate) async fn list_movements_page_db(
 }
 
 /// Añade las condiciones de los filtros de movimientos a un `QueryBuilder`.
-fn apply_movement_filters(query: &mut QueryBuilder<Sqlite>, filters: &MovementFilters) {
+pub(crate) fn apply_movement_filters(query: &mut QueryBuilder<Sqlite>, filters: &MovementFilters) {
     let mut separator = " WHERE ";
 
     if let Some(search) = filters

@@ -21,6 +21,7 @@
   import Textarea from "#lib/components/ui/Textarea.svelte";
   import SearchableSelect from "#lib/components/ui/SearchableSelect.svelte";
   import Button from "#lib/components/ui/Button.svelte";
+  import { formatNumber } from "#lib/utils/format.js";
   import { Plus, Trash } from "@lucide/svelte";
 
   let { product = null }: { product?: Product | null } = $props();
@@ -230,7 +231,13 @@
   isBusy={saving}
   width="lg"
 >
-  <div class="form">
+  <form
+    class="form"
+    onsubmit={(e) => {
+      e.preventDefault();
+      void save();
+    }}
+  >
     {#if loading}<p role="status">Cargando presentaciones…</p>{/if}
     <div class="grid">
       <div class="span-2">
@@ -373,7 +380,7 @@
             {#if presentation.factor === 1}
               <span class="base-tag">Base</span>
             {:else}
-              <span class="base-tag muted">= {presentation.factor || 0} base</span>
+              <span class="base-tag muted">= {formatNumber(presentation.factor || 0)} base</span>
             {/if}
           </div>
           <button
@@ -398,7 +405,7 @@
       <p class="error" role="alert">{error.message}</p>
       <DuplicateHint {name} {error} recordType="product" currentId={initialProduct?.id} />
     {/if}
-  </div>
+  </form>
 
   {#snippet footer()}
     <Button variant="secondary" disabled={saving} onclick={() => modalService.requestClose()}>

@@ -47,7 +47,14 @@
   isBusy={deleting}
   width="sm"
 >
-  <div class="delete">
+  <form
+    id="delete-record-form"
+    class="delete"
+    onsubmit={(e) => {
+      e.preventDefault();
+      void confirmDeletion();
+    }}
+  >
     <p class="message">
       ¿Eliminar definitivamente el {label} <strong>{name}</strong>? Esta acción no se puede
       deshacer.
@@ -58,7 +65,7 @@
     </p>
     <Input label="Contraseña de administración" type="password" bind:value={password} />
     {#if error}<p class="error" role="alert">{error}</p>{/if}
-  </div>
+  </form>
 
   {#snippet footer()}
     <Button variant="secondary" disabled={deleting} onclick={() => modalService.requestClose()}>

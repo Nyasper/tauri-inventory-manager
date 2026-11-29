@@ -20,6 +20,9 @@
   import MovementProductCell from "#lib/components/movements/MovementProductCell.svelte";
   import MovementSupplierCell from "#lib/components/movements/MovementSupplierCell.svelte";
   import { formatNumber, formatDateTime } from "#lib/utils/format.js";
+  import { exportService } from "#lib/services/export.service.js";
+  import { feedbackService } from "#lib/services/feedback.service.svelte.js";
+  import { errorMessage } from "#lib/utils/errors.js";
   import Button from "#lib/components/ui/Button.svelte";
   import {
     Plus,
@@ -27,6 +30,8 @@
     ArrowLeftRight,
     Trash,
     Undo2,
+    Download,
+    X,
     ChevronFirst,
     ChevronLeft,
     ChevronRight,
@@ -46,6 +51,46 @@
   let fromDate = $state("");
   let toDate = $state("");
   let statusFilter = $state("all");
+  let exporting = $state(false);
+
+  const dateRangeInvalid = $derived(Boolean(fromDate && toDate && fromDate > toDate));
+  const hasActiveFilters = $derived(
+    typeFilter !== "all" ||
+      searchInput.trim() !== "" ||
+      productFilter !== "" ||
+      supplierFilter !== "" ||
+      fromDate !== "" ||
+      toDate !== "" ||
+      statusFilter !== "all",
+  );
+
+  function clearFilters() {
+    typeFilter = "all";
+    searchInput = "";
+    search = "";
+    supplierFilter = "";
+    fromDate = "";
+    toDate = "";
+    statusFilter = "all";
+    if (productFilter) setProductFilter("");
+  }
+
+  async function handleExportCsv() {
+    if (exporting) return;
+    exporting = true;
+    try {
+      const result = await exportService.exportMovements(filters);
+      if (result) {
+        feedbackService.success(
+          `Se exportaron ${formatNumber(result.count)} movimiento${result.count === 1 ? "" : "s"} a CSV.`,
+        );
+      }
+    } catch (e) {
+      feedbackService.error(errorMessage(e));
+    } finally {
+      exporting = false;
+    }
+  }
 
   function setProductFilter(value: string) {
     const previous = productFilter;
@@ -203,6 +248,9 @@
 
     <div class="spacer"></div>
 
+    {#if hasActiveFilters}
+      <Button variant="secondary" icon={X} onclick={clearFilters}>Limpiar filtros</Button>
+    {/if}
     <Button icon={Plus} onclick={openNew}>Nuevo movimiento</Button>
   </div>
 
@@ -245,6 +293,12 @@
       />
     </div>
   </div>
+
+  {#if dateRangeInvalid}
+    <p class="date-warning" role="status">
+      La fecha «Desde» es posterior a «Hasta»; no habrá resultados hasta corregir el rango.
+    </p>
+  {/if}
 
   <div class={["table-state", { updating: movementsService.loading }]}>
     {#if movementsService.loading && movementsService.items.length > 0}
@@ -310,13 +364,23 @@
   </div>
 
   <div class="pagination">
-    <Button
-      variant="secondary"
-      icon={Trash}
-      onclick={() => modalService.open(DeleteMovementsModal)}
-    >
-      Eliminar movimientos
-    </Button>
+    <div class="footer-actions">
+      <Button
+        variant="secondary"
+        icon={Trash}
+        onclick={() => modalService.open(DeleteMovementsModal)}
+      >
+        Eliminar movimientos
+      </Button>
+      <Button
+        variant="secondary"
+        icon={Download}
+        disabled={exporting || movementsService.total === 0}
+        onclick={handleExportCsv}
+      >
+        {exporting ? "Exportando…" : "Exportar CSV"}
+      </Button>
+    </div>
     <div class="spacer"></div>
     <div class="pager">
       <Button
@@ -335,7 +399,11 @@
         disabled={currentPage === 0 || movementsService.loading}
         onclick={() => goToPage(currentPage - 1)}
       />
-      <span>Página {currentPage + 1} de {lastPage + 1} · {movementsService.total} movimientos</span>
+      <span>
+        Página {formatNumber(currentPage + 1)} de {formatNumber(lastPage + 1)} · {formatNumber(
+          movementsService.total,
+        )} movimiento{movementsService.total === 1 ? "" : "s"}
+      </span>
       <Button
         variant="secondary"
         icon={ChevronRight}
@@ -405,6 +473,19 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
+  }
+
+  .footer-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .date-warning {
+    margin-bottom: 0.75rem;
+    color: var(--warning);
+    font-size: 0.8125rem;
   }
 
   .actions {
