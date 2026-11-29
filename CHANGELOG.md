@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - CSV export for the products catalog (active or archived) and filtered movement history via native save dialogs, using RFC 4180 escaping, UTF-8 BOM for direct Excel compatibility, and atomic temporary-file writes (`export_products_csv` and `export_movements_csv`).
+- PDF export for filtered movement history (`export_movements_pdf`), generating paginated A4 landscape reports with table headers, active filter summary, color-coded movement types/statuses, page numbers, and atomic writes.
 - "Limpiar filtros" button and inverted date-range warning (`Desde > Hasta`) in the movements view.
 - Keyword-based content search in the in-app user manual (`HelpModal`), so searching terms such as "respaldo", "contraseña", "anular", or "factor" matches the relevant sections.
 - Enter-key form submission across modal forms (`ProductFormModal`, `SupplierFormModal`, `CategoryEditor`, `DeleteRecordModal`, `DeleteMovementsModal`, `AdminPasswordModal`).

@@ -1,5 +1,6 @@
 mod export;
 mod inventory;
+mod pdf;
 mod queries;
 use tauri::Manager;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -48,6 +49,7 @@ pub fn run() {
             queries::find_duplicate,
             export::export_products_csv,
             export::export_movements_csv,
+            export::export_movements_pdf,
         ])
         .run(tauri::generate_context!())
         .expect("No se pudo iniciar la aplicación");

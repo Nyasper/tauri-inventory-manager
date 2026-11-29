@@ -421,3 +421,13 @@ export function exportMovementsCsv(
     filters: toMovementQuery(filters),
   });
 }
+
+export function exportMovementsPdf(
+  destPath: string,
+  filters: MovementFilters = {},
+): Promise<number> {
+  return invokeCommand<number>("export_movements_pdf", {
+    destPath,
+    filters: toMovementQuery(filters),
+  });
+}

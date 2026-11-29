@@ -62,7 +62,7 @@
       title: "Movimientos",
       icon: ArrowLeftRight,
       keywords:
-        "entradas salidas ajustes inventario motivo notas anulacion anular eliminar lote purgar historial filtros fechas paginacion fracciones decimales proveedor exportar csv",
+        "entradas salidas ajustes inventario motivo notas anulacion anular eliminar lote purgar historial filtros fechas paginacion fracciones decimales proveedor exportar csv pdf",
     },
     {
       id: "suppliers",

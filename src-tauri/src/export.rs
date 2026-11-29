@@ -4,6 +4,7 @@ use tauri::State;
 
 use crate::{
     inventory::{db::with_suffix, CommandError, DbState},
+    pdf::render_movements_pdf,
     queries::{
         apply_movement_filters, get_settings_db, list_products_db, MovementFilters, MovementRow,
         ProductRow,
@@ -66,8 +67,8 @@ fn product_status_label(product: &ProductRow, global_low: f64, global_medium: f6
     }
 }
 
-/// Escribe el contenido CSV con BOM UTF-8 de forma atómica (archivo temporal + rename).
-fn write_csv_atomic(dest: &Path, content: &str) -> Result<(), CommandError> {
+/// Escribe bytes en un archivo destino de forma atómica (archivo temporal + rename).
+fn write_bytes_atomic(dest: &Path, bytes: &[u8], label: &str) -> Result<(), CommandError> {
     if let Some(parent) = dest.parent() {
         if !parent.as_os_str().is_empty() && !parent.exists() {
             return Err(CommandError::new(
@@ -78,27 +79,32 @@ fn write_csv_atomic(dest: &Path, content: &str) -> Result<(), CommandError> {
     }
     let temp = with_suffix(dest, ".tmp");
     let _ = std::fs::remove_file(&temp);
+    if let Err(e) = std::fs::write(&temp, bytes) {
+        eprintln!("{label} export write error: {e}");
+        let _ = std::fs::remove_file(&temp);
+        return Err(CommandError::new(
+            "export_failed",
+            format!("No se pudo escribir el archivo {label}."),
+        ));
+    }
+    if let Err(e) = std::fs::rename(&temp, dest) {
+        eprintln!("{label} export rename error: {e}");
+        let _ = std::fs::remove_file(&temp);
+        return Err(CommandError::new(
+            "export_failed",
+            format!("No se pudo guardar el archivo {label}."),
+        ));
+    }
+    Ok(())
+}
+
+/// Escribe el contenido CSV con BOM UTF-8 de forma atómica (archivo temporal + rename).
+fn write_csv_atomic(dest: &Path, content: &str) -> Result<(), CommandError> {
     let mut bytes = Vec::with_capacity(3 + content.len());
     // BOM UTF-8 para que Excel abra acentos y eñes correctamente sin importar manualmente.
     bytes.extend_from_slice(&[0xEF, 0xBB, 0xBF]);
     bytes.extend_from_slice(content.as_bytes());
-    if let Err(e) = std::fs::write(&temp, bytes) {
-        eprintln!("CSV export write error: {e}");
-        let _ = std::fs::remove_file(&temp);
-        return Err(CommandError::new(
-            "export_failed",
-            "No se pudo escribir el archivo CSV.",
-        ));
-    }
-    if let Err(e) = std::fs::rename(&temp, dest) {
-        eprintln!("CSV export rename error: {e}");
-        let _ = std::fs::remove_file(&temp);
-        return Err(CommandError::new(
-            "export_failed",
-            "No se pudo guardar el archivo CSV.",
-        ));
-    }
-    Ok(())
+    write_bytes_atomic(dest, &bytes, "CSV")
 }
 
 pub(crate) async fn export_products_csv_db(
@@ -171,11 +177,10 @@ pub(crate) async fn export_products_csv_db(
     Ok(products.len())
 }
 
-pub(crate) async fn export_movements_csv_db(
+async fn fetch_filtered_movements(
     db: &Db,
-    dest: &Path,
     filters: &MovementFilters,
-) -> Result<usize, CommandError> {
+) -> Result<Vec<MovementRow>, CommandError> {
     let mut query = QueryBuilder::<Sqlite>::new(
         "SELECT id, product_id, type AS movement_type, quantity, presentation_id,
                 presentation_name, product_name, factor, base_quantity, supplier_id,
@@ -187,12 +192,61 @@ pub(crate) async fn export_movements_csv_db(
     query.push(" ORDER BY created_at DESC, id DESC");
 
     let rows = query.build().fetch_all(db).await.map_err(|e| {
-        eprintln!("CSV movements query error: {e}");
+        eprintln!("Movements export query error: {e}");
         CommandError::new(
             "export_failed",
             "No se pudieron consultar los movimientos para exportar.",
         )
     })?;
+
+    let mut items = Vec::with_capacity(rows.len());
+    for row in &rows {
+        items.push(MovementRow::from_row(row).map_err(|e| {
+            eprintln!("Movement export decode error: {e}");
+            CommandError::new(
+                "export_failed",
+                "No se pudieron leer los movimientos para exportar.",
+            )
+        })?);
+    }
+    Ok(items)
+}
+
+fn summarize_filters(filters: &MovementFilters, count: usize) -> String {
+    let mut parts = vec![format!(
+        "Total: {count} movimiento{}",
+        if count == 1 { "" } else { "s" }
+    )];
+    match filters.movement_type.as_deref() {
+        Some("in") => parts.push("Tipo: Entradas".into()),
+        Some("out") => parts.push("Tipo: Salidas".into()),
+        _ => {}
+    }
+    match filters.status.as_deref() {
+        Some("active") => parts.push("Estado: Vigentes".into()),
+        Some("cancelled") => parts.push("Estado: Anulados".into()),
+        _ => {}
+    }
+    if let Some(search) = filters
+        .search
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        parts.push(format!("Búsqueda: «{search}»"));
+    }
+    if filters.from.is_some() || filters.to.is_some() {
+        parts.push("Filtrado por fechas".into());
+    }
+    parts.join(" · ")
+}
+
+pub(crate) async fn export_movements_csv_db(
+    db: &Db,
+    dest: &Path,
+    filters: &MovementFilters,
+) -> Result<usize, CommandError> {
+    let movements = fetch_filtered_movements(db, filters).await?;
 
     let mut csv = String::new();
     push_csv_row(
@@ -216,14 +270,7 @@ pub(crate) async fn export_movements_csv_db(
         ],
     );
 
-    for row in &rows {
-        let m = MovementRow::from_row(row).map_err(|e| {
-            eprintln!("CSV movement decode error: {e}");
-            CommandError::new(
-                "export_failed",
-                "No se pudieron leer los movimientos para exportar.",
-            )
-        })?;
+    for m in &movements {
         let m_type = if m.movement_type == "in" {
             "Entrada"
         } else {
@@ -245,26 +292,38 @@ pub(crate) async fn export_movements_csv_db(
             &mut csv,
             &[
                 m.id.to_string(),
-                m.created_at,
+                m.created_at.clone(),
                 m_type.into(),
                 kind.into(),
-                m.product_name,
-                m.presentation_name,
+                m.product_name.clone(),
+                m.presentation_name.clone(),
                 format_number(m.quantity),
                 format_number(m.factor),
                 format_number(m.base_quantity),
-                m.supplier_name.unwrap_or_default(),
+                m.supplier_name.clone().unwrap_or_default(),
                 status.into(),
-                m.reason.unwrap_or_default(),
-                m.notes.unwrap_or_default(),
-                m.cancelled_at.unwrap_or_default(),
-                m.cancellation_reason.unwrap_or_default(),
+                m.reason.clone().unwrap_or_default(),
+                m.notes.clone().unwrap_or_default(),
+                m.cancelled_at.clone().unwrap_or_default(),
+                m.cancellation_reason.clone().unwrap_or_default(),
             ],
         );
     }
 
     write_csv_atomic(dest, &csv)?;
-    Ok(rows.len())
+    Ok(movements.len())
+}
+
+pub(crate) async fn export_movements_pdf_db(
+    db: &Db,
+    dest: &Path,
+    filters: &MovementFilters,
+) -> Result<usize, CommandError> {
+    let movements = fetch_filtered_movements(db, filters).await?;
+    let subtitle = summarize_filters(filters, movements.len());
+    let pdf_bytes = render_movements_pdf(&movements, &subtitle);
+    write_bytes_atomic(dest, &pdf_bytes, "PDF")?;
+    Ok(movements.len())
 }
 
 #[tauri::command]
@@ -285,6 +344,16 @@ pub async fn export_movements_csv(
 ) -> Result<usize, CommandError> {
     let pool = state.pool().read().await;
     export_movements_csv_db(&pool, Path::new(&dest_path), &filters).await
+}
+
+#[tauri::command]
+pub async fn export_movements_pdf(
+    state: State<'_, DbState>,
+    dest_path: String,
+    filters: MovementFilters,
+) -> Result<usize, CommandError> {
+    let pool = state.pool().read().await;
+    export_movements_pdf_db(&pool, Path::new(&dest_path), &filters).await
 }
 
 #[cfg(test)]
@@ -347,6 +416,19 @@ mod tests {
             let mov_text = String::from_utf8(mov_raw[3..].to_vec()).unwrap();
             assert!(mov_text.contains("Entrada"));
             assert!(!mov_text.contains(",Salida,"));
+
+            let pdf_path = dir.join("movimientos.pdf");
+            let pdf_count = export_movements_pdf_db(&db, &pdf_path, &MovementFilters::default())
+                .await
+                .unwrap();
+            assert_eq!(pdf_count, 52);
+            let pdf_bytes = std::fs::read(&pdf_path).unwrap();
+            assert!(pdf_bytes.starts_with(b"%PDF-1.4\n"));
+            let pdf_text = String::from_utf8_lossy(&pdf_bytes);
+            assert!(pdf_text.contains("xref\n"));
+            assert!(pdf_text.contains("%%EOF"));
+            // 52 filas en A4 horizontal generan 2 páginas
+            assert!(pdf_text.contains("/Count 2"));
 
             let _ = std::fs::remove_dir_all(&dir);
         });

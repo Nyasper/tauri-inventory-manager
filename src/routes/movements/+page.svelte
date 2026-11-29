@@ -31,6 +31,7 @@
     Trash,
     Undo2,
     Download,
+    FileText,
     X,
     ChevronFirst,
     ChevronLeft,
@@ -51,7 +52,9 @@
   let fromDate = $state("");
   let toDate = $state("");
   let statusFilter = $state("all");
-  let exporting = $state(false);
+  let exportingCsv = $state(false);
+  let exportingPdf = $state(false);
+  const exporting = $derived(exportingCsv || exportingPdf);
 
   const dateRangeInvalid = $derived(Boolean(fromDate && toDate && fromDate > toDate));
   const hasActiveFilters = $derived(
@@ -77,7 +80,7 @@
 
   async function handleExportCsv() {
     if (exporting) return;
-    exporting = true;
+    exportingCsv = true;
     try {
       const result = await exportService.exportMovements(filters);
       if (result) {
@@ -88,7 +91,24 @@
     } catch (e) {
       feedbackService.error(errorMessage(e));
     } finally {
-      exporting = false;
+      exportingCsv = false;
+    }
+  }
+
+  async function handleExportPdf() {
+    if (exporting) return;
+    exportingPdf = true;
+    try {
+      const result = await exportService.exportMovementsPdf(filters);
+      if (result) {
+        feedbackService.success(
+          `Se exportaron ${formatNumber(result.count)} movimiento${result.count === 1 ? "" : "s"} a PDF.`,
+        );
+      }
+    } catch (e) {
+      feedbackService.error(errorMessage(e));
+    } finally {
+      exportingPdf = false;
     }
   }
 
@@ -378,7 +398,15 @@
         disabled={exporting || movementsService.total === 0}
         onclick={handleExportCsv}
       >
-        {exporting ? "Exportando…" : "Exportar CSV"}
+        {exportingCsv ? "Exportando…" : "Exportar CSV"}
+      </Button>
+      <Button
+        variant="secondary"
+        icon={FileText}
+        disabled={exporting || movementsService.total === 0}
+        onclick={handleExportPdf}
+      >
+        {exportingPdf ? "Exportando…" : "Exportar PDF"}
       </Button>
     </div>
     <div class="spacer"></div>

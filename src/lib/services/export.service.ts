@@ -1,11 +1,13 @@
 import {
   exportMovementsCsv,
+  exportMovementsPdf,
   exportProductsCsv,
   type MovementFilters,
 } from "#lib/services/db.service.js";
 import { save } from "@tauri-apps/plugin-dialog";
 
 const CSV_FILE_FILTERS = [{ name: "Archivo CSV", extensions: ["csv"] }];
+const PDF_FILE_FILTERS = [{ name: "Documento PDF", extensions: ["pdf"] }];
 
 function timestampSuffix(): string {
   const now = new Date();
@@ -49,6 +51,18 @@ class ExportService {
     });
     if (!path) return null;
     const count = await exportMovementsCsv(path, filters);
+    return { path, count };
+  }
+
+  /** Exporta los movimientos que coinciden con los filtros activos a un documento PDF. */
+  async exportMovementsPdf(filters: MovementFilters = {}): Promise<CsvExportResult | null> {
+    const path = await save({
+      title: "Exportar movimientos a PDF",
+      defaultPath: `movimientos-${timestampSuffix()}.pdf`,
+      filters: PDF_FILE_FILTERS,
+    });
+    if (!path) return null;
+    const count = await exportMovementsPdf(path, filters);
     return { path, count };
   }
 }
