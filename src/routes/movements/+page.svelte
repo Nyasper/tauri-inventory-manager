@@ -1,6 +1,8 @@
 <script lang="ts">
   import { renderComponent } from "@tanstack/svelte-table";
-  import type { Movement, MovementType } from "#lib/types.js";
+  import type { Movement, MovementType, Product, Supplier } from "#lib/types.js";
+  import { getProducts, getSuppliers } from "#lib/services/db.service.js";
+  import { appDataService } from "#lib/services/app-data.service.svelte.js";
   import { movementsService } from "#lib/services/movements.service.svelte.js";
   import { settingsService } from "#lib/services/settings.service.svelte.js";
   import { productsService } from "#lib/services/products.service.svelte.js";
@@ -13,6 +15,7 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import Select from "#lib/components/ui/Select.svelte";
+  import SearchableSelect from "#lib/components/ui/SearchableSelect.svelte";
   import SearchInput from "#lib/components/ui/SearchInput.svelte";
   import MovementFormModal from "#lib/components/movements/MovementFormModal.svelte";
   import MovementDetailModal from "#lib/components/movements/MovementDetailModal.svelte";
@@ -126,12 +129,42 @@
     }
   }
 
-  const productOptions = $derived(
-    productsService.items.map((p) => ({ value: String(p.id), label: p.name })),
-  );
-  const supplierOptions = $derived(
-    suppliersService.items.map((s) => ({ value: String(s.id), label: s.name })),
-  );
+  let archivedProducts = $state.raw<Product[]>([]);
+  let archivedSuppliers = $state.raw<Supplier[]>([]);
+
+  $effect(() => {
+    void appDataService.version;
+    let cancelled = false;
+    void Promise.all([getProducts(true).catch(() => []), getSuppliers(true).catch(() => [])]).then(
+      ([prods, supps]) => {
+        if (cancelled) return;
+        archivedProducts = prods;
+        archivedSuppliers = supps;
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  const productOptions = $derived([
+    { value: "", label: "Todos" },
+    ...productsService.items.map((p) => ({ value: String(p.id), label: p.name })),
+    ...archivedProducts.map((p) => ({
+      value: String(p.id),
+      label: p.name,
+      sublabel: "Archivado",
+    })),
+  ]);
+  const supplierOptions = $derived([
+    { value: "", label: "Todos" },
+    ...suppliersService.items.map((s) => ({ value: String(s.id), label: s.name })),
+    ...archivedSuppliers.map((s) => ({
+      value: String(s.id),
+      label: s.name,
+      sublabel: "Archivado",
+    })),
+  ]);
 
   $effect(() => {
     const value = searchInput;
@@ -286,18 +319,24 @@
       />
     </div>
     <div>
-      <Select
+      <SearchableSelect
         label="Producto"
         value={productFilter}
-        onchange={(e) => setProductFilter((e.currentTarget as HTMLSelectElement).value)}
-        options={[{ value: "", label: "Todos" }, ...productOptions]}
+        onchange={(value) => setProductFilter(value)}
+        options={productOptions}
+        placeholder="Todos"
+        searchPlaceholder="Buscar producto..."
+        clearable
       />
     </div>
     <div>
-      <Select
+      <SearchableSelect
         label="Proveedor"
         bind:value={supplierFilter}
-        options={[{ value: "", label: "Todos" }, ...supplierOptions]}
+        options={supplierOptions}
+        placeholder="Todos"
+        searchPlaceholder="Buscar proveedor..."
+        clearable
       />
     </div>
     <label>Desde<input class="field" type="date" bind:value={fromDate} /></label>
