@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
+  import { navigationHistory } from "#lib/services/navigation-history.service.svelte.js";
   import MovementFormModal from "#lib/components/movements/MovementFormModal.svelte";
   import { page } from "$app/state";
   import { untrack } from "svelte";
@@ -56,7 +57,7 @@
     if (value) url.searchParams.set("stock", value);
     else url.searchParams.delete("stock");
     if (url.href !== page.url.href) {
-      void goto(url, { replace: true, shallow: true }).catch(() => {
+      void navigationHistory.replace(url, { shallow: true }).catch(() => {
         stockFilter = previous;
       });
     }
@@ -65,7 +66,7 @@
   function clearTarget() {
     const url = new URL(page.url.href);
     url.searchParams.delete("id");
-    void goto(url, { replace: true, shallow: true }).catch(() => {});
+    void navigationHistory.replace(url, { shallow: true }).catch(() => {});
   }
 
   const hasActiveFilters = $derived(

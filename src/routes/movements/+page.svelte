@@ -12,7 +12,7 @@
   import DataTable from "#lib/components/ui/DataTable.svelte";
   import CancelMovementModal from "#lib/components/movements/CancelMovementModal.svelte";
   import DeleteMovementsModal from "#lib/components/movements/DeleteMovementsModal.svelte";
-  import { goto } from "$app/navigation";
+  import { navigationHistory } from "#lib/services/navigation-history.service.svelte.js";
   import { page } from "$app/state";
   import Select from "#lib/components/ui/Select.svelte";
   import SearchableSelect from "#lib/components/ui/SearchableSelect.svelte";
@@ -83,7 +83,7 @@
     if (value) url.searchParams.set("product", value);
     else url.searchParams.delete("product");
     if (url.href !== page.url.href) {
-      void goto(url, { replace: true, shallow: true }).catch(() => {
+      void navigationHistory.replace(url, { shallow: true }).catch(() => {
         productFilter = previous;
       });
     }

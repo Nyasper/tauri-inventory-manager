@@ -1,9 +1,15 @@
 <script lang="ts">
   import { page } from "$app/state";
-  import { afterNavigate } from "$app/navigation";
   import { Sun, Moon, ArrowLeft, ArrowRight, Search } from "@lucide/svelte";
   import { themeService } from "#lib/services/theme.service.svelte.js";
-  import { openPalette } from "#lib/services/keybindings.service.js";
+  import { navigationHistory } from "#lib/services/navigation-history.service.svelte.js";
+  import {
+    NAV_BACK_KEYS,
+    NAV_FORWARD_KEYS,
+    PALETTE_KEYS,
+    PALETTE_KEYS_COMPACT,
+    openPalette,
+  } from "#lib/services/keybindings.service.js";
   import { PAGE_TITLES } from "#lib/navigation.js";
 
   const title = $derived.by(() => {
@@ -14,43 +20,6 @@
     }
     return "Gestor de Inventario";
   });
-
-  let canGoBack = $state(false);
-  let canGoForward = $state(false);
-
-  function updateNavState() {
-    if (typeof window === "undefined") return;
-    const nav = (
-      window as unknown as {
-        navigation?: { canGoBack?: boolean; canGoForward?: boolean };
-      }
-    ).navigation;
-    if (nav && typeof nav.canGoBack === "boolean") {
-      canGoBack = nav.canGoBack;
-      canGoForward = nav.canGoForward ?? false;
-    } else {
-      canGoBack = window.history.length > 1;
-      canGoForward = false;
-    }
-  }
-
-  afterNavigate(({ shallow, type }) => {
-    if (shallow && type === "goto") return;
-
-    updateNavState();
-  });
-
-  function goBack() {
-    if (typeof window !== "undefined") {
-      window.history.back();
-    }
-  }
-
-  function goForward() {
-    if (typeof window !== "undefined") {
-      window.history.forward();
-    }
-  }
 </script>
 
 <header class="header">
@@ -59,20 +28,20 @@
       <button
         class="nav-btn"
         type="button"
-        title="Atrás"
+        title={`Atrás (${NAV_BACK_KEYS})`}
         aria-label="Ir atrás en el historial"
-        disabled={!canGoBack}
-        onclick={goBack}
+        disabled={!navigationHistory.canGoBack}
+        onclick={() => navigationHistory.back()}
       >
         <ArrowLeft size={16} />
       </button>
       <button
         class="nav-btn"
         type="button"
-        title="Adelante"
+        title={`Adelante (${NAV_FORWARD_KEYS})`}
         aria-label="Ir adelante en el historial"
-        disabled={!canGoForward}
-        onclick={goForward}
+        disabled={!navigationHistory.canGoForward}
+        onclick={() => navigationHistory.forward()}
       >
         <ArrowRight size={16} />
       </button>
@@ -84,13 +53,13 @@
     <button
       class="palette-btn"
       type="button"
-      title="Búsqueda rápida (Ctrl + K)"
+      title={`Búsqueda rápida (${PALETTE_KEYS})`}
       aria-label="Abrir búsqueda rápida"
       onclick={openPalette}
     >
       <Search size={15} />
       <span>Buscar…</span>
-      <kbd>Ctrl+K</kbd>
+      <kbd>{PALETTE_KEYS_COMPACT}</kbd>
     </button>
     <button
       class="icon-btn"

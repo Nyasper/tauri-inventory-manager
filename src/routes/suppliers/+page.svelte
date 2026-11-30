@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from "$app/state";
-  import { goto } from "$app/navigation";
+  import { navigationHistory } from "#lib/services/navigation-history.service.svelte.js";
   import { untrack } from "svelte";
   import { getSuppliers } from "#lib/services/db.service.js";
   import { suppliersService } from "#lib/services/suppliers.service.svelte.js";
@@ -51,7 +51,7 @@
   function clearTarget() {
     const url = new URL(page.url.href);
     url.searchParams.delete("id");
-    void goto(url, { replace: true, shallow: true }).catch(() => {});
+    void navigationHistory.replace(url, { shallow: true }).catch(() => {});
   }
 
   async function restore(supplier: Supplier) {

@@ -1,6 +1,6 @@
 import { SvelteURL } from "svelte/reactivity";
-import { goto } from "$app/navigation";
 import { page } from "$app/state";
+import { navigationHistory } from "#lib/services/navigation-history.service.svelte.js";
 import { errorMessage } from "#lib/utils/errors.js";
 
 /**
@@ -54,7 +54,7 @@ export class ArchivedList<T> {
     const next = new SvelteURL(url.href);
     if (value) next.searchParams.set("archived", "1");
     else next.searchParams.delete("archived");
-    void goto(next, { replace: true, reset: false }).catch(() => {
+    void navigationHistory.replace(next, { reset: false }).catch(() => {
       // Revierte la casilla si la navegación falla, sin recargar la lista.
       this.#showingArchived = url.searchParams.get("archived") === "1";
     });

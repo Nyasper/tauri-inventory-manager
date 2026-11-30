@@ -3,7 +3,7 @@
   import { feedbackService } from "#lib/services/feedback.service.svelte.js";
   import { errorMessage } from "#lib/utils/errors.js";
   import { onMount } from "svelte";
-  import { goto } from "$app/navigation";
+  import { afterNavigate, beforeNavigate } from "$app/navigation";
   import { page } from "$app/state";
   import type { Snippet } from "svelte";
   import Sidebar from "#lib/components/layout/Sidebar.svelte";
@@ -15,9 +15,13 @@
   import { suppliersService } from "#lib/services/suppliers.service.svelte.js";
   import { takeStartupNotice } from "#lib/services/db.service.js";
   import { keybindingsService } from "#lib/services/keybindings.service.js";
+  import { navigationHistory } from "#lib/services/navigation-history.service.svelte.js";
   import { VIEW_ROUTES } from "#lib/navigation.js";
 
   let { children }: { children: Snippet } = $props();
+
+  beforeNavigate(navigationHistory.handleBeforeNavigate);
+  afterNavigate(navigationHistory.handleAfterNavigate);
 
   categoriesService.load();
   suppliersService.load();
@@ -44,7 +48,7 @@
     }
     const path = VIEW_ROUTES[settingsService.settings.default_view] ?? "/";
     if (page.url.pathname === "/" && !page.url.search && path !== "/") {
-      goto(path, { replace: true });
+      void navigationHistory.replace(path);
     }
   });
 </script>
