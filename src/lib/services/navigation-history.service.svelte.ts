@@ -19,13 +19,8 @@ class NavigationHistoryService {
   #maxIndex = $state(0);
   #pendingReplace = false;
 
-  get canGoBack(): boolean {
-    return this.#cursor > 0;
-  }
-
-  get canGoForward(): boolean {
-    return this.#cursor < this.#maxIndex;
-  }
+  readonly canGoBack = $derived(this.#cursor > 0);
+  readonly canGoForward = $derived(this.#cursor < this.#maxIndex);
 
   /**
    * Intercepta navegaciones `popstate` (botones laterales del ratón, gestos de

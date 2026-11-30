@@ -4,14 +4,11 @@ const STORAGE_KEY = "theme";
 
 class ThemeService {
   theme = $state<Theme>("light");
+  readonly isDark = $derived(this.theme === "dark");
 
   constructor() {
     this.theme = this.load();
     this.persistAndApply();
-  }
-
-  get isDark(): boolean {
-    return this.theme === "dark";
   }
 
   toggle(): void {
