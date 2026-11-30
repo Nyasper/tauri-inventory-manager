@@ -151,6 +151,7 @@ La aplicación adapta toda su paleta de colores, tablas y ventanas modales segú
 | `F1` | Abrir o cerrar el Manual de Usuario y Ayuda (con búsqueda real sobre todo su contenido). |
 | `Ctrl + O` | Abrir o cerrar la ventana de Configuración. |
 | `Ctrl + T` | Alternar entre modo claro y oscuro. |
+| `Alt + ←` / `Alt + →` | Ir atrás o adelante en el historial de navegación (en macOS también `⌘ + ←` / `⌘ + →`, fuera de campos de texto). |
 | `Ctrl + 1` | Ir al Dashboard. |
 | `Ctrl + 2` | Ir a Productos. |
 | `Ctrl + 3` | Ir a Movimientos. |
@@ -158,7 +159,7 @@ La aplicación adapta toda su paleta de colores, tablas y ventanas modales segú
 | `Enter` | Enviar el formulario activo dentro de una ventana modal. |
 | `Escape` | Limpiar el campo de búsqueda activo (si tiene texto) o cerrar la ventana modal superior. |
 
-> En macOS los atajos con `Ctrl` utilizan la tecla `⌘ Cmd`. Los atajos de navegación (`Ctrl + 1` a `Ctrl + 4`) y `Ctrl + N` se desactivan mientras hay una ventana modal abierta; el resto funciona en cualquier momento.
+> En macOS los atajos con `Ctrl` utilizan la tecla `⌘ Cmd`. Los atajos de navegación (`Ctrl + 1` a `Ctrl + 4`, `Alt + ←/→` / `⌘ + ←/→`), los botones de historial del ratón y `Ctrl + N` se bloquean mientras hay una ventana modal abierta para evitar cambios de vista accidentales por detrás del modal.
 
 ---
 

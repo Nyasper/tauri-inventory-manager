@@ -12,7 +12,7 @@ Para consultar la documentación completa de uso y todas las características en
 - Accent-insensitive search across products, suppliers and movements, including adjustment and cancellation reasons, plus archived product/supplier filters in movements.
 - Unified CSV (UTF-8 BOM for Excel) and paginated landscape A4 PDF export across products, suppliers and filtered movements via a compact `Exportar` menu.
 - Daily automatic database backups with configurable retention/rotation and one-click restore from Settings, alongside manual backup and verified restore.
-- Keyboard productivity: global command palette (`Ctrl+K` / `Cmd+K`), contextual new-record shortcut (`Ctrl+N` / `Cmd+N`), Enter-key form submission, and full-text search in the in-app help manual.
+- Keyboard productivity: global command palette (`Ctrl+K` / `Cmd+K`), contextual new-record shortcut (`Ctrl+N` / `Cmd+N`), cross-platform back/forward history navigation (`Alt+←/→` on Windows/Linux, `⌘+←/→` on macOS) with modal protection, Enter-key form submission, and full-text search in the in-app help manual.
 - Stock status (out/low/medium/high) with configurable thresholds.
 - Light/dark theme persisted in local storage.
 - SQLite persistence with validated Rust commands and read-only frontend queries.

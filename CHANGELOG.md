@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Archived product and supplier filtering in the movements view via searchable selectors (`SearchableSelect`) labelled with `"Archivado"`.
 - Daily automatic database backups with configurable retention (`auto_backup_enabled`, `auto_backup_keep`) stored under `<app_config_dir>/backups/`, automatic rotation, background execution on startup, and one-click restore from Settings › Avanzado (`list_auto_backups`).
 - Keyboard productivity suite: global quick-search command palette (`Ctrl + K` / `Cmd + K`, also accessible from the header), contextual new-record shortcut (`Ctrl + N` / `Cmd + N`), and full `Enter`-key form submission linked via `form` attributes across all modal forms.
+- Cross-platform deterministic back/forward navigation (`navigationHistory` service) with synchronized header controls, platform-aware shortcuts (`Alt + ←/→` on Windows/Linux, `⌘ + ←/→` on macOS, plus `BrowserBack`/`BrowserForward`), `replace`-safe history tracking, and `beforeNavigate` modal guards that prevent history traversal behind open modals.
 
 ### Changed
 

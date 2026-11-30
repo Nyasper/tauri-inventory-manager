@@ -27,7 +27,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     section: "general",
     heading: "Atajos de Teclado",
     content:
-      "Atajos de teclado rápidos: F1 ayuda, Ctrl + O configuración, Ctrl + T tema claro/oscuro, Ctrl + K paleta de búsqueda rápida, Ctrl + N nuevo registro contextual, Ctrl + 1 a Ctrl + 4 navegación entre vistas.",
+      "Atajos de teclado rápidos: F1 ayuda, Ctrl + O configuración, Ctrl + T tema claro/oscuro, Ctrl + K paleta de búsqueda rápida, Ctrl + N nuevo registro contextual, Alt + flecha izquierda/derecha (Cmd + flecha en macOS) para navegar atrás y adelante en el historial, Ctrl + 1 a Ctrl + 4 navegación entre vistas.",
   },
   {
     section: "general",
