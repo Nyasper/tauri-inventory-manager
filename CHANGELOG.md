@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Added a frontend unit test suite (`bun test` / `bun run test`) covering numeric quantity parsing, accent-insensitive search normalization, stock threshold resolution, date/number formatting, and help search, and wired it into both CI and Release workflows.
 - Unified tabular export engine (`src-tauri/src/export/`) supporting both CSV (RFC 4180 + UTF-8 BOM for Excel) and paginated A4 landscape PDF reports with atomic writes across products, suppliers, and filtered movements (`export_products`, `export_suppliers`, `export_movements`), exposed through a reusable `ExportMenu` dropdown button.
 - "Limpiar filtros" button and inverted date-range warning (`Desde > Hasta`) in the movements view, plus "Limpiar filtros" in the products view and a reusable `SearchInput` with a clear (`×`) button and `Escape`-to-clear across products, movements, suppliers (`DataTable`), and the help manual.
 - Full-text content search in the in-app user manual (`HelpModal` + `help-index.ts`) with per-section match counts, matching-topic summary cards, and automatic expansion of matching FAQ items.
@@ -29,6 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Updated outdated in-app Help copy (`HelpModal` and `help-index.ts`) to match the Nova UI (top Dashboard quick actions, `Respaldos y seguridad` settings section, and `Archivados` filter toggle), and hardened `.github/workflows/release.yml` and `scripts/extract-changelog.mjs` to enforce manifest version parity, fail fast on missing changelog sections, and run frontend + Rust checks before building release artifacts.
 - Hardened frontend state and services: added a monotonic request counter to `settingsService`, counted overlapping `navigationHistory.replace()` calls, added `feedbackService.dismiss()`, validated positive integer query IDs in `toMovementQuery`, switched `iconNameFor` to `Object.hasOwn`, fixed `ArchivedList` stale URL rollback and toggle-off cancellation, prevented duplicate Help/Settings/Palette modals from shortcuts, allowed `Alt + ←/→` when checkboxes have focus, and reloaded movements after `settingsService.load()` on backup restore.
 - Neutralized CSV formula injection (`=`, `+`, `@`, non-numeric `-`) in `csv_escape`, blocked exports and backups from overwriting the live database or its `-wal`/`-shm`/`pre-restore-backup.db` sidecars, used unique temp suffixes, and released the `DbState` read lock before rendering/writing export files on a blocking thread.
 - Replaced the hand-rolled supplier contacts JSON parser in `export/datasets.rs` with `serde_json`, fixed empty `reason` shadowing `notes` in movement exports, normalized blank `reason`/`notes` on movement creation, distinguished `stock_limit_exceeded` from `insufficient_stock`, refreshed `products.updated_at` on archive/restore, and repaired mismatched `base_presentation_id` rows during database sanitization.

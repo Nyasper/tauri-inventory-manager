@@ -12,7 +12,7 @@ on:
         type: string
 
 jobs:
-  changelog:
+  verify:
     runs-on: ubuntu-latest
     outputs:
       body: ${{ steps.notes.outputs.body }}
@@ -21,19 +21,59 @@ jobs:
         with:
           ref: ${{ inputs.tag || github.ref_name }}
       - uses: oven-sh/setup-bun@v2
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Verify version parity across manifests
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          bun -e '
+            import { readFileSync } from "node:fs";
+            const tag = (process.env.RELEASE_TAG || "").replace(/^v/, "");
+            const pkg = JSON.parse(readFileSync("package.json", "utf8")).version;
+            const tauri = JSON.parse(readFileSync("src-tauri/tauri.conf.json", "utf8")).version;
+            const cargo = readFileSync("src-tauri/Cargo.toml", "utf8").match(/^version\s*=\s*"([^"]+)"/m)?.[1];
+            if (!tag || pkg !== tag || tauri !== tag || cargo !== tag) {
+              console.error(`Version mismatch: tag=${tag} package.json=${pkg} tauri.conf.json=${tauri} Cargo.toml=${cargo}`);
+              process.exit(1);
+            }
+          '
       - name: Extract changelog
         id: notes
         env:
           GITHUB_REF_NAME: ${{ inputs.tag || github.ref_name }}
         run: |
+          DELIMITER="CHANGELOG_EOF_${GITHUB_RUN_ID}"
           {
-            echo "body<<EOF"
+            echo "body<<${DELIMITER}"
             bun run scripts/extract-changelog.mjs
-            echo "EOF"
+            echo "${DELIMITER}"
           } >> "$GITHUB_OUTPUT"
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+      - name: Frontend checks
+        run: |
+          bun run format:check
+          bun run lint
+          bun run check
+          bun run test
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - name: Rust tests & clippy
+        working-directory: src-tauri
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+          cargo test
 
   build:
-    needs: changelog
+    needs: verify
     permissions:
       contents: write
     strategy:
@@ -99,7 +139,7 @@ jobs:
         with:
           tagName: ${{ inputs.tag || github.ref_name }}
           releaseName: "Inventory Manager ${{ inputs.tag || github.ref_name }}"
-          releaseBody: ${{ needs.changelog.outputs.body }}
+          releaseBody: ${{ needs.verify.outputs.body }}
           releaseDraft: true
           prerelease: false
           retryAttempts: 2

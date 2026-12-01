@@ -3,6 +3,11 @@ import { readFileSync } from "node:fs";
 const tag = process.env.GITHUB_REF_NAME ?? process.argv[2] ?? "";
 const version = tag.replace(/^v/, "");
 
+if (!version) {
+  console.error("Error: missing release tag/version.");
+  process.exit(1);
+}
+
 const content = readFileSync("CHANGELOG.md", "utf8");
 const lines = content.split(/\r?\n/);
 
@@ -18,10 +23,8 @@ for (let i = 0; i < lines.length; i += 1) {
 }
 
 if (start === -1) {
-  console.log(`## ${tag}`);
-  console.log("");
-  console.log("See CHANGELOG.md for details.");
-  process.exit(0);
+  console.error(`Error: CHANGELOG.md does not contain a section for version "${version}".`);
+  process.exit(1);
 }
 
 const body = [];
@@ -30,4 +33,10 @@ for (let i = start + 1; i < lines.length; i += 1) {
   body.push(lines[i]);
 }
 
-console.log(body.join("\n").trim());
+const notes = body.join("\n").trim();
+if (!notes) {
+  console.error(`Error: CHANGELOG.md section for version "${version}" is empty.`);
+  process.exit(1);
+}
+
+console.log(notes);

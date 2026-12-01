@@ -166,7 +166,9 @@ pub(super) async fn archive_record_db(
         ("product", false) => {
             "UPDATE products SET archived=1, updated_at=datetime('now') WHERE id=? AND stock=0"
         }
-        ("product", true) => "UPDATE products SET archived=0, updated_at=datetime('now') WHERE id=?",
+        ("product", true) => {
+            "UPDATE products SET archived=0, updated_at=datetime('now') WHERE id=?"
+        }
         ("supplier", true) => "UPDATE suppliers SET archived=0 WHERE id=?",
         ("category", false) => "DELETE FROM categories WHERE id=?",
         _ => {

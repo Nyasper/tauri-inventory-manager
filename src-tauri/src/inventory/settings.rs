@@ -204,7 +204,12 @@ pub(super) async fn save_settings_db(
         upsert_setting_tx(&mut tx, "movements_page_size", &page_size.to_string()).await?;
     }
     if let Some(enabled) = auto_backup_enabled {
-        upsert_setting_tx(&mut tx, "auto_backup_enabled", if enabled { "1" } else { "0" }).await?;
+        upsert_setting_tx(
+            &mut tx,
+            "auto_backup_enabled",
+            if enabled { "1" } else { "0" },
+        )
+        .await?;
     }
     if let Some(keep) = auto_backup_keep {
         if !(MIN_AUTO_BACKUP_KEEP..=MAX_AUTO_BACKUP_KEEP).contains(&keep) {

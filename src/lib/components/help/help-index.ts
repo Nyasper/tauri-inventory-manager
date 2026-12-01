@@ -33,7 +33,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     section: "general",
     heading: "¿Dónde están mis datos?",
     content:
-      "Archivo inventory.db en Windows %APPDATA%\\com.herre.tauri-inventory-manager\\inventory.db, Linux ~/.config/com.herre.tauri-inventory-manager/inventory.db, macOS ~/Library/Application Support/com.herre.tauri-inventory-manager/inventory.db. Copias de seguridad desde Configuración > Avanzado.",
+      "Archivo inventory.db en Windows %APPDATA%\\com.herre.tauri-inventory-manager\\inventory.db, Linux ~/.config/com.herre.tauri-inventory-manager/inventory.db, macOS ~/Library/Application Support/com.herre.tauri-inventory-manager/inventory.db. Copias de seguridad desde Configuración > Respaldos y seguridad.",
   },
   {
     section: "dashboard",
@@ -45,7 +45,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     section: "dashboard",
     heading: "Paneles Informativos y Accesos Rápidos",
     content:
-      "Panel Stock por agotarse con los 10 productos críticos y enlace Ver todos. Panel Movimientos recientes con las últimas 10 operaciones (Entrada verde, Salida roja, Anulado). Accesos rápidos inferiores: Nuevo producto, Registrar movimiento y Nuevo proveedor.",
+      "Panel Stock por agotarse con los 10 productos críticos y enlace Ver todos. Panel Movimientos recientes con las últimas 10 operaciones (Entrada verde, Salida roja, Anulado). Accesos rápidos superiores: Registrar movimiento, Nuevo producto y Nuevo proveedor.",
   },
   {
     section: "products",
@@ -63,7 +63,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     section: "products",
     heading: "Integridad, Archivado, Eliminación y Duplicados",
     content:
-      "Inmutabilidad de factores usados con historial. Un producto solo puede archivarse con stock 0. Desde la casilla Archivados se puede restaurar o eliminar definitivamente con la contraseña de administración conservando movimientos. Recuperación rápida de duplicados.",
+      "Inmutabilidad de factores usados con historial. Un producto solo puede archivarse con stock 0. Desde el filtro Archivados se puede restaurar o eliminar definitivamente con la contraseña de administración conservando movimientos. Recuperación rápida de duplicados.",
   },
   {
     section: "products",
@@ -123,7 +123,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     section: "faq",
     heading: "¿Por qué el sistema dice que un producto ya existe si no lo veo en la lista?",
     content:
-      "Probablemente ese producto fue archivado anteriormente. Activa la casilla Archivados en Productos y pulsa Restaurar, o usa el botón Ver registro existente (archivado).",
+      "Probablemente ese producto fue archivado anteriormente. Activa el filtro Archivados en Productos y pulsa Restaurar, o usa el botón Ver registro existente (archivado).",
     faqIndex: 0,
   },
   {
@@ -158,7 +158,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     section: "faq",
     heading: "¿Cómo traslado mi inventario a otra computadora?",
     content:
-      "En Configuración > Avanzado pulsa Crear respaldo, guarda el archivo .db en un USB o nube, instala la app en la nueva computadora y usa Restaurar respaldo.",
+      "En Configuración > Respaldos y seguridad pulsa Crear respaldo, guarda el archivo .db en un USB o nube, instala la app en la nueva computadora y usa Restaurar respaldo.",
     faqIndex: 5,
   },
 ];

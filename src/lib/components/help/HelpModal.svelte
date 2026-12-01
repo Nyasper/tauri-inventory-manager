@@ -248,7 +248,7 @@
                 </li>
               </ul>
               Puedes crear copias de seguridad en cualquier momento desde
-              <em>Configuración &gt; Avanzado</em>.
+              <em>Configuración &gt; Respaldos y seguridad</em>.
             </div>
           </div>
         </div>
@@ -298,12 +298,12 @@
             </li>
           </ul>
 
-          <h3>Accesos Rápidos Inferiores</h3>
+          <h3>Accesos Rápidos</h3>
           <p>
-            Al pie del Dashboard dispones de tres botones de acción inmediata: <em>
-              Nuevo producto
+            En la parte superior del Dashboard dispones de tres botones de acción inmediata: <em>
+              Registrar movimiento
             </em>,
-            <em>Registrar movimiento</em> y <em>Nuevo proveedor</em>.
+            <em>Nuevo producto</em> y <em>Nuevo proveedor</em>.
           </p>
         </div>
       {:else if activeSection === "products"}
@@ -386,7 +386,7 @@
               existencias, realiza una Salida o Ajuste antes de archivar.
             </li>
             <li>
-              <strong>Eliminación definitiva:</strong> Con la casilla <em>"Archivados"</em> activa
+              <strong>Eliminación definitiva:</strong> Con el filtro <em>"Archivados"</em> activo
               puedes restaurar el producto o eliminarlo para siempre ingresando la
               <strong>contraseña de administración</strong>. Sus movimientos se conservan en el
               historial marcados como
@@ -701,7 +701,7 @@
               </summary>
               <div class="faq-body">
                 Probablemente ese producto fue <strong>archivado</strong> anteriormente. Para
-                recuperarlo, ve a la sección <em>Productos</em>, activa la casilla
+                recuperarlo, ve a la sección <em>Productos</em>, activa el filtro
                 <strong>"Archivados"</strong>
                 en la barra superior y pulsa <strong>"Restaurar"</strong>. También puedes hacer clic
                 directamente en el botón <em>"Ver registro existente (archivado)"</em> que aparece debajo
@@ -764,7 +764,7 @@
                 <ol>
                   <li>
                     En la máquina actual, abre <strong>Configuración (⚙)</strong> &gt;
-                    <em>Avanzado</em>
+                    <em>Respaldos y seguridad</em>
                     y pulsa <strong>"Crear respaldo"</strong>.
                   </li>
                   <li>
