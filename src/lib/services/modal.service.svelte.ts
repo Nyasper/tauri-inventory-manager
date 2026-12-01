@@ -6,17 +6,19 @@ interface ModalEntry {
   props: Record<string, unknown>;
 }
 
-interface CloseGuard {
-  id: symbol;
-  check: () => Promise<boolean>;
-}
+type CloseGuardFn = () => Promise<boolean>;
 
 class ModalService {
   modals = $state<ModalEntry[]>([]);
 
   private nextId = 1;
-  private guards: CloseGuard[] = [];
+  private guards = new Map<number, CloseGuardFn>();
+  private closingIds = new Set<number>();
   private pendingConfirms = new Map<number, (result: boolean) => void>();
+
+  get topId(): number | undefined {
+    return this.modals[this.modals.length - 1]?.id;
+  }
 
   open(component: AnyComponent, props: Record<string, unknown> = {}): number {
     const id = this.nextId++;
@@ -28,17 +30,24 @@ class ModalService {
     if (id === undefined) {
       const removed = this.modals[this.modals.length - 1];
       this.modals.pop();
-      if (removed) this.resolveConfirm(removed.id);
+      if (removed) {
+        this.guards.delete(removed.id);
+        this.closingIds.delete(removed.id);
+        this.resolveConfirm(removed.id);
+      }
       return;
     }
     this.modals = this.modals.filter((m) => m.id !== id);
+    this.guards.delete(id);
+    this.closingIds.delete(id);
     this.resolveConfirm(id);
   }
 
   closeAll(): void {
     const ids = this.modals.map((m) => m.id);
     this.modals = [];
-    this.guards = [];
+    this.guards.clear();
+    this.closingIds.clear();
     for (const id of ids) this.resolveConfirm(id);
   }
 
@@ -67,15 +76,16 @@ class ModalService {
   }
 
   /**
-   * Registra el guardián de cierre de un modal. Los modales se montan en orden
-   * de apilamiento, por lo que el último guardián registrado es el del modal
-   * visible superior. Devuelve la función para darlo de baja.
+   * Registra el guardián de cierre asociado al `modalId` indicado.
+   * Devuelve la función para darlo de baja al desmontar el modal.
    */
-  registerCloseGuard(check: () => Promise<boolean>): () => void {
-    const guard: CloseGuard = { id: Symbol("modal-guard"), check };
-    this.guards.push(guard);
+  registerCloseGuard(modalId: number | undefined, check: CloseGuardFn): () => void {
+    if (modalId === undefined) return () => {};
+    this.guards.set(modalId, check);
     return () => {
-      this.guards = this.guards.filter((item) => item.id !== guard.id);
+      if (this.guards.get(modalId) === check) {
+        this.guards.delete(modalId);
+      }
     };
   }
 
@@ -84,17 +94,25 @@ class ModalService {
    * Consulta su guardián: cambios sin guardar u operaciones en curso lo bloquean.
    */
   async canClose(id?: number): Promise<boolean> {
-    const topId = this.modals[this.modals.length - 1]?.id;
-    const target = id ?? topId;
-    if (target === undefined || target !== topId) return false;
-    const guard = this.guards[this.guards.length - 1];
-    return guard ? await guard.check() : true;
+    const top = this.topId;
+    const target = id ?? top;
+    if (target === undefined || target !== top) return false;
+    const guard = this.guards.get(target);
+    return guard ? await guard() : true;
   }
 
   /** Cierra un modal respetando los cambios sin guardar (solo si es el superior). */
   async requestClose(id?: number): Promise<void> {
-    if (!(await this.canClose(id))) return;
-    this.close(id);
+    const target = id ?? this.topId;
+    if (target === undefined || target !== this.topId) return;
+    if (this.closingIds.has(target)) return;
+    this.closingIds.add(target);
+    try {
+      if (!(await this.canClose(target))) return;
+      if (this.topId === target) this.close(target);
+    } finally {
+      this.closingIds.delete(target);
+    }
   }
 
   /** Confirmación estándar para descartar cambios sin guardar. */

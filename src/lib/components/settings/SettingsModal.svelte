@@ -61,6 +61,8 @@
   let autoBackupKeep = $state(String(settingsService.settings.auto_backup_keep));
   let autoBackups = $state.raw<AutoBackupEntry[]>([]);
   let editingCategory = $state<CategoryDraft | null>(null);
+  let initialCategorySnapshot = $state<string | null>(null);
+  let savingCategory = $state(false);
   let busy = $state(false);
 
   const autoBackupKeepOptions: SelectOption[] = [
@@ -95,7 +97,11 @@
       mediumThreshold !== settingsService.settings.stock_medium_threshold,
   );
 
-  const dirty = $derived(thresholdsDirty || editingCategory !== null);
+  const categoryDirty = $derived(
+    editingCategory !== null && JSON.stringify(editingCategory) !== initialCategorySnapshot,
+  );
+
+  const dirty = $derived(thresholdsDirty || categoryDirty);
 
   const thresholdsValid = $derived(
     lowThreshold !== null &&
@@ -232,20 +238,25 @@
   }
 
   function startNewCategory() {
-    editingCategory = newCategoryDraft();
+    const draft = newCategoryDraft();
+    editingCategory = draft;
+    initialCategorySnapshot = JSON.stringify(draft);
   }
 
   function startEditCategory(id: number, name: string, color: string | null, icon: string | null) {
-    editingCategory = {
+    const draft: CategoryDraft = {
       id,
       name,
       color: color ?? CATEGORY_COLORS[0],
       icon: icon && icon in ICONS ? (icon as IconName) : null,
     };
+    editingCategory = draft;
+    initialCategorySnapshot = JSON.stringify(draft);
   }
 
   async function handleCategorySaved() {
     editingCategory = null;
+    initialCategorySnapshot = null;
     await productsService.load();
   }
 
@@ -320,7 +331,7 @@
   title="Configuración"
   onClose={() => modalService.close()}
   hasUnsavedChanges={dirty}
-  isBusy={busy}
+  isBusy={busy || savingCategory}
   width="lg"
 >
   <div class="settings-layout">
@@ -350,11 +361,12 @@
       {#if activeTab === "appearance"}
         <section class="card">
           <h3>Tema de la interfaz</h3>
-          <p class="hint">Elegí entre el modo claro o el modo oscuro para trabajar más cómodo.</p>
+          <p class="hint">Elige entre el modo claro o el modo oscuro para trabajar más cómodo.</p>
           <div class="theme-grid">
             <button
               type="button"
               class={["theme-card", { active: !themeService.isDark }]}
+              aria-pressed={!themeService.isDark}
               onclick={() => setTheme("light")}
             >
               <span class="theme-preview light-preview" aria-hidden="true">
@@ -376,6 +388,7 @@
             <button
               type="button"
               class={["theme-card", { active: themeService.isDark }]}
+              aria-pressed={themeService.isDark}
               onclick={() => setTheme("dark")}
             >
               <span class="theme-preview dark-preview" aria-hidden="true">
@@ -464,18 +477,22 @@
           <h3>Preferencias de navegación</h3>
           <p class="hint">Configura la vista inicial y la paginación del historial.</p>
           <div class="thresholds">
-            <Select
-              label="Vista por defecto"
-              bind:value={defaultViewInput}
-              options={viewOptions}
-              onchange={saveDefaultView}
-            />
-            <Select
-              label="Movimientos por página"
-              bind:value={pageSizeInput}
-              options={pageSizeOptions}
-              onchange={savePageSize}
-            />
+            <div>
+              <Select
+                label="Vista por defecto"
+                bind:value={defaultViewInput}
+                options={viewOptions}
+                onchange={saveDefaultView}
+              />
+            </div>
+            <div>
+              <Select
+                label="Movimientos por página"
+                bind:value={pageSizeInput}
+                options={pageSizeOptions}
+                onchange={savePageSize}
+              />
+            </div>
           </div>
         </section>
       {:else if activeTab === "categories"}
@@ -496,8 +513,12 @@
             <div class="cat-editor">
               <CategoryEditor
                 bind:draft={editingCategory}
+                bind:saving={savingCategory}
                 onSaved={handleCategorySaved}
-                onCancel={() => (editingCategory = null)}
+                onCancel={() => {
+                  editingCategory = null;
+                  initialCategorySnapshot = null;
+                }}
               />
             </div>
           {/if}

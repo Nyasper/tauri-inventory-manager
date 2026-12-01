@@ -164,6 +164,7 @@
   isBusy={deleting}
 >
   <form
+    id="delete-movements-form"
     onsubmit={(e) => {
       e.preventDefault();
       void deleteMovements();
@@ -174,18 +175,26 @@
       fecha. El stock actual de los productos no cambia.
     </p>
     <div class="grid">
-      <Select label="Qué borrar" bind:value={mode} options={modeOptions} />
+      <div>
+        <Select label="Qué borrar" bind:value={mode} options={modeOptions} />
+      </div>
       {#if needsCount}
-        <NumericInput label="Cantidad" bind:value={count} integer min={1} />
+        <div>
+          <NumericInput label="Cantidad" bind:value={count} integer min={1} />
+        </div>
       {/if}
     </div>
     {#if needsFrom || needsTo}
       <div class="grid dates">
         {#if needsFrom}
-          <Input label="Desde" type="date" bind:value={from} />
+          <div>
+            <Input label="Desde" type="date" bind:value={from} />
+          </div>
         {/if}
         {#if needsTo}
-          <Input label="Hasta" type="date" bind:value={to} />
+          <div>
+            <Input label="Hasta" type="date" bind:value={to} />
+          </div>
         {/if}
       </div>
     {/if}
@@ -200,12 +209,22 @@
       <p class="matched-movements" aria-live="polite">{matchedMovementsText}</p>
     {/if}
     {#if deleteError}<p class="error" role="alert">{deleteError}</p>{/if}
-    <div class="section-action">
-      <Button type="submit" variant="danger" icon={Trash} disabled={!canDelete}>
-        {deleting ? "Eliminando…" : "Eliminar movimientos"}
-      </Button>
-    </div>
   </form>
+
+  {#snippet footer()}
+    <Button variant="secondary" disabled={deleting} onclick={() => modalService.requestClose()}>
+      Cancelar
+    </Button>
+    <Button
+      type="submit"
+      form="delete-movements-form"
+      variant="danger"
+      icon={Trash}
+      disabled={!canDelete}
+    >
+      {deleting ? "Eliminando…" : "Eliminar movimientos"}
+    </Button>
+  {/snippet}
 </Modal>
 
 <style>
@@ -224,12 +243,6 @@
   .dates,
   .password {
     margin-top: 0.75rem;
-  }
-
-  .section-action {
-    margin-top: 0.75rem;
-    display: flex;
-    justify-content: flex-end;
   }
 
   .validation {

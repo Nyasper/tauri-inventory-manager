@@ -234,7 +234,15 @@
       aria-controls={listId}
       aria-label={ariaLabel ?? label}
     >
-      <span class={["value-text", { placeholder: !selectedOption || !selectedOption.label }]}>
+      <span
+        class={[
+          "value-text",
+          {
+            placeholder: !selectedOption || !selectedOption.label,
+            "has-clear": clearable && Boolean(value) && !disabled,
+          },
+        ]}
+      >
         {selectedOption ? selectedOption.label : placeholder}
       </span>
       <ChevronDown class="chevron" size={16} />
@@ -382,6 +390,10 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .value-text.has-clear {
+    padding-right: 1.5rem;
   }
 
   .value-text.placeholder {

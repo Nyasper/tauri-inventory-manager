@@ -44,6 +44,7 @@
   isBusy={isSaving}
 >
   <form
+    id="admin-password-form"
     onsubmit={(e) => {
       e.preventDefault();
       void updatePassword();
@@ -57,19 +58,27 @@
       <Input label="Contraseña actual" type="password" bind:value={currentPassword} />
     </div>
     <div class="grid">
-      <Input label="Nueva contraseña" type="password" bind:value={newPassword} />
-      <Input label="Repetir nueva contraseña" type="password" bind:value={confirmPassword} />
+      <div>
+        <Input label="Nueva contraseña" type="password" bind:value={newPassword} />
+      </div>
+      <div>
+        <Input label="Repetir nueva contraseña" type="password" bind:value={confirmPassword} />
+      </div>
     </div>
     {#if newPassword !== "" && confirmPassword !== "" && newPassword !== confirmPassword}
       <p class="validation" role="status">Las contraseñas nuevas no coinciden.</p>
     {/if}
     {#if error}<p class="error" role="alert">{error}</p>{/if}
-    <div class="section-action">
-      <Button type="submit" variant="secondary" icon={KeyRound} disabled={!canChange}>
-        {isSaving ? "Cambiando…" : "Cambiar contraseña"}
-      </Button>
-    </div>
   </form>
+
+  {#snippet footer()}
+    <Button variant="secondary" disabled={isSaving} onclick={() => modalService.requestClose()}>
+      Cancelar
+    </Button>
+    <Button type="submit" form="admin-password-form" icon={KeyRound} disabled={!canChange}>
+      {isSaving ? "Cambiando…" : "Cambiar contraseña"}
+    </Button>
+  {/snippet}
 </Modal>
 
 <style>
@@ -84,12 +93,6 @@
     grid-template-columns: 1fr 1fr;
     gap: 0.75rem;
     margin-top: 0.75rem;
-  }
-
-  .section-action {
-    margin-top: 0.75rem;
-    display: flex;
-    justify-content: flex-end;
   }
 
   .validation {

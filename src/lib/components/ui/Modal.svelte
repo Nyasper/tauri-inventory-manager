@@ -27,9 +27,11 @@
   let closing = $state(false);
   const titleId = $props.id();
 
+  const modalId = modalService.topId;
+
   // El guardián bloquea el cierre mientras hay una operación en curso y pide
   // confirmación cuando el usuario tocó el formulario y hay cambios sin guardar.
-  const unregisterGuard = modalService.registerCloseGuard(async () => {
+  const unregisterGuard = modalService.registerCloseGuard(modalId, async () => {
     if (isBusy) return false;
     if (!hasUnsavedChanges) return true;
     return modalService.confirmDiscard();
@@ -40,7 +42,7 @@
     const previous = document.activeElement as HTMLElement | null;
     const target =
       node.querySelector<HTMLElement>(
-        ".body input:not([type='hidden']), .body select, .body textarea, .body button",
+        ".body input:not([type='hidden']):not(:disabled), .body select:not(:disabled), .body textarea:not(:disabled), .body button:not(:disabled)",
       ) ?? node;
     target.focus();
     return () => previous?.focus();
@@ -50,7 +52,7 @@
     if (closing) return;
     closing = true;
     try {
-      if (await modalService.canClose()) onClose?.();
+      if (await modalService.canClose(modalId)) onClose?.();
     } finally {
       closing = false;
     }
@@ -66,7 +68,7 @@
     if (event.key === "Tab") {
       const items = Array.from(
         dialog.querySelectorAll<HTMLElement>(
-          'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]',
+          'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], summary, [tabindex="0"]',
         ),
       ).filter((el) => el.getClientRects().length);
       const first = items[0],

@@ -128,7 +128,7 @@
   }
 
   .btn-danger {
-    background: var(--danger);
+    background: var(--danger-bg);
     color: #ffffff;
     box-shadow:
       var(--shadow-xs),
@@ -136,7 +136,7 @@
   }
 
   .btn-danger:hover:not(:disabled) {
-    background: var(--danger-hover);
+    background: var(--danger-bg-hover);
     box-shadow: var(--shadow-sm);
   }
 </style>

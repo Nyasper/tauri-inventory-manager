@@ -379,7 +379,7 @@
 
   .action-btn.save:hover:not(:disabled) {
     background: var(--primary);
-    color: white;
+    color: var(--primary-foreground);
     border-color: var(--primary);
   }
 

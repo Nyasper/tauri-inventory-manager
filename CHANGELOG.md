@@ -27,6 +27,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Fixed broken 2-column CSS grids in `AdminPasswordModal`, `DeleteMovementsModal`, and `SettingsModal` caused by multi-root form primitives, and added consistent modal footers with Cancel actions.
+- Scoped `.field`, `.filter-grid`, and `.pagination` to the movements view to fix a global CSS collision in `EditMovementSupplierModal`, and prevented long labels in `SearchableSelect` from overlapping the clear (`×`) button.
+- Keyed modal close guards by modal ID in `modalService` with an in-flight lock on `requestClose()` to eliminate guard desync during fade-out transitions and duplicate confirm dialogs; updated `Modal` focus handling to skip disabled inputs and include `<summary>` elements in the Tab trap; bound `CategoryEditor`'s saving state and draft dirty check in `SettingsModal`.
+- Fixed dark-mode WCAG AA contrast on danger buttons (`--danger-bg`) and `MovementDetailModal`'s inline save button (`--primary-foreground`).
 - Scoped `:global(.chevron)`, `:global(.search-icon)`, and `:global(.check-icon)` selectors in `Select` and `SearchableSelect` so `Select`'s absolute positioning no longer leaks into `SearchableSelect`.
 - Fixed a Svelte 5 `$effect` dependency conflict and uncleared `setTimeout` in `SearchableSelect` that reset keyboard highlight while typing.
 - Kept `DataTable` mounted during background reloads on the products and suppliers pages (displaying an "Actualizando…" indicator instead of resetting pagination and scroll).
