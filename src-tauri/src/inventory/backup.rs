@@ -286,7 +286,9 @@ async fn recover_previous_database(
     safety: &Path,
     message: CommandError,
 ) -> Result<(), CommandError> {
-    for suffix in ["-wal", "-shm", "-journal"] {
+    // Eliminar también `dest` antes de copiar garantiza un inodo nuevo en
+    // Linux/macOS y evita colisiones de locks POSIX tras `pool.close()`.
+    for suffix in ["", "-wal", "-shm", "-journal"] {
         let _ = std::fs::remove_file(with_suffix(dest, suffix));
     }
     if let Err(e) = std::fs::copy(safety, dest) {
@@ -339,7 +341,9 @@ pub(super) async fn restore_database_db(
     })?;
     pool.close().await;
 
-    for suffix in ["-wal", "-shm", "-journal"] {
+    // Eliminar también `dest` antes de copiar garantiza un inodo nuevo en
+    // Linux/macOS y evita colisiones de locks POSIX tras `pool.close()`.
+    for suffix in ["", "-wal", "-shm", "-journal"] {
         let _ = std::fs::remove_file(with_suffix(dest, suffix));
     }
 

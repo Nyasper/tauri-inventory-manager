@@ -1023,6 +1023,10 @@ fn restore_copies_pending_wal_entries() {
 
         // Base de origen con una transacción que todavía vive en el WAL.
         let raw_pool = connect(&raw).await.unwrap();
+        sqlx::query("PRAGMA wal_autocheckpoint = 0")
+            .execute(&raw_pool)
+            .await
+            .unwrap();
         // Una transacción de lectura sobre el WAL impide que un checkpoint
         // lo mueva o lo elimine entre las dos copias.
         let mut holder = SqliteConnection::connect_with(
