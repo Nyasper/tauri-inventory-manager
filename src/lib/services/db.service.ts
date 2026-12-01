@@ -165,23 +165,32 @@ export async function findProductDuplicate(
 /* ------------------------------ Movimientos ------------------------------ */
 
 /** Convierte un día local (`YYYY-MM-DD`) al instante UTC equivalente. */
-function utcDayBoundary(day: string, nextDay: boolean): string | null {
+export function utcDayBoundary(day: string, nextDay: boolean): string | null {
   const date = new Date(`${day}T00:00:00`);
   if (Number.isNaN(date.getTime())) return null;
   if (nextDay) date.setDate(date.getDate() + 1);
   return date.toISOString().slice(0, 19).replace("T", " ");
 }
 
+function parsePositiveInt(raw?: string): number | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const num = Number(trimmed);
+  return Number.isSafeInteger(num) && num > 0 ? num : null;
+}
+
 function toMovementQuery(filters: MovementFilters): MovementQuery {
+  const rawPage = filters.page ?? 0;
   return {
     search: filters.search?.trim() || null,
     type: filters.type && filters.type !== "all" ? filters.type : null,
-    product: filters.product ? Number(filters.product) : null,
-    supplier: filters.supplier ? Number(filters.supplier) : null,
+    product: parsePositiveInt(filters.product),
+    supplier: parsePositiveInt(filters.supplier),
     from: filters.from ? utcDayBoundary(filters.from, false) : null,
     to: filters.to ? utcDayBoundary(filters.to, true) : null,
     status: filters.status === "active" || filters.status === "cancelled" ? filters.status : null,
-    page: Math.max(0, filters.page ?? 0),
+    page: Number.isFinite(rawPage) ? Math.max(0, Math.floor(rawPage)) : 0,
     page_size: filters.pageSize && filters.pageSize > 0 ? Math.floor(filters.pageSize) : null,
   };
 }

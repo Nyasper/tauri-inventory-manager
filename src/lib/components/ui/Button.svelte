@@ -38,7 +38,7 @@
   {title}
 >
   {#if icon}
-    {@const Icon = icon}
+    {const Icon = icon}
     <Icon size={size === "sm" ? 14 : 16} />
   {/if}
   {#if children}

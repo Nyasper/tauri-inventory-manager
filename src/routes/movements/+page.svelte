@@ -370,7 +370,7 @@
               class="icon-btn danger"
               type="button"
               title={movement.cancelled_at ? "Movimiento anulado" : "Anular movimiento"}
-              aria-label="Anular movimiento"
+              aria-label={`Anular movimiento #${movement.id}`}
               disabled={!!movement.cancelled_at}
               onclick={(e) => {
                 e.stopPropagation();

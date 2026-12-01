@@ -17,7 +17,7 @@ type AfterNavigate = Parameters<Parameters<typeof afterNavigate>[0]>[0];
 class NavigationHistoryService {
   #cursor = $state(0);
   #maxIndex = $state(0);
-  #pendingReplace = false;
+  #pendingReplaces = 0;
 
   readonly canGoBack = $derived(this.#cursor > 0);
   readonly canGoForward = $derived(this.#cursor < this.#maxIndex);
@@ -37,20 +37,22 @@ class NavigationHistoryService {
     if (navigation.type === "enter") {
       this.#cursor = 0;
       this.#maxIndex = 0;
-      this.#pendingReplace = false;
+      this.#pendingReplaces = 0;
       return;
     }
 
     if (navigation.type === "popstate") {
-      this.#pendingReplace = false;
+      this.#pendingReplaces = 0;
       const delta = navigation.delta ?? 0;
       const next = this.#cursor + delta;
       this.#cursor = Math.max(0, Math.min(this.#maxIndex, next));
       return;
     }
 
-    const wasReplace = this.#pendingReplace;
-    this.#pendingReplace = false;
+    const wasReplace = this.#pendingReplaces > 0;
+    if (wasReplace) {
+      this.#pendingReplaces -= 1;
+    }
 
     if (wasReplace || (navigation.shallow && navigation.type === "goto")) {
       return;
@@ -73,9 +75,10 @@ class NavigationHistoryService {
    * de navegación adelante (usado para redirección inicial y sincronización de filtros).
    */
   replace(url: string | URL, opts?: Omit<GotoOptions, "replace">): Promise<void> {
-    this.#pendingReplace = true;
-    return goto(url, { ...opts, replace: true }).finally(() => {
-      this.#pendingReplace = false;
+    this.#pendingReplaces += 1;
+    return goto(url, { ...opts, replace: true }).catch((err) => {
+      this.#pendingReplaces = Math.max(0, this.#pendingReplaces - 1);
+      throw err;
     });
   }
 

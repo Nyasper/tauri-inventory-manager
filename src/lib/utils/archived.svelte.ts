@@ -45,7 +45,12 @@ export class ArchivedList<T> {
   #setShowingArchived(value: boolean): void {
     if (this.#showingArchived === value) return;
     this.#showingArchived = value;
-    if (value) void this.reload();
+    if (value) {
+      void this.reload();
+    } else {
+      this.#request += 1;
+      this.loading = false;
+    }
   }
 
   #syncUrl(value: boolean): void {
@@ -55,8 +60,8 @@ export class ArchivedList<T> {
     if (value) next.searchParams.set("archived", "1");
     else next.searchParams.delete("archived");
     void navigationHistory.replace(next, { reset: false }).catch(() => {
-      // Revierte la casilla si la navegación falla, sin recargar la lista.
-      this.#showingArchived = url.searchParams.get("archived") === "1";
+      // Revierte la casilla según la URL real actual si la navegación falla.
+      this.#showingArchived = page.url.searchParams.get("archived") === "1";
     });
   }
 

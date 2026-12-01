@@ -297,8 +297,8 @@
           <li class="no-options">No se encontraron resultados</li>
         {:else}
           {#each filteredOptions as option, index (option.value)}
-            {@const isSelected = option.value === value}
-            {@const isHighlighted = index === highlightedIndex}
+            {const isSelected = option.value === value}
+            {const isHighlighted = index === highlightedIndex}
             <li role="none">
               <button
                 type="button"

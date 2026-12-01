@@ -159,15 +159,21 @@ function findOpenModalId(component: AnyComponent): number | null {
 }
 
 export function openPalette(): void {
-  modalService.open(CommandPaletteModal);
+  if (findOpenModalId(CommandPaletteModal) === null) {
+    modalService.open(CommandPaletteModal);
+  }
 }
 
 export function openHelp(): void {
-  modalService.open(HelpModal, { shortcuts: SHORTCUTS });
+  if (findOpenModalId(HelpModal) === null) {
+    modalService.open(HelpModal, { shortcuts: SHORTCUTS });
+  }
 }
 
 export function openSettings(): void {
-  modalService.open(SettingsModal);
+  if (findOpenModalId(SettingsModal) === null) {
+    modalService.open(SettingsModal);
+  }
 }
 
 function togglePalette(): void {
@@ -225,8 +231,11 @@ const ACTIONS: Record<ShortcutId, () => void> = {
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable) return true;
+  if (target instanceof HTMLInputElement) {
+    return !["checkbox", "radio", "button", "submit", "reset"].includes(target.type);
+  }
   const tag = target.tagName;
-  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+  return tag === "TEXTAREA" || tag === "SELECT";
 }
 
 function matchesCombo(event: KeyboardEvent, combo: KeyCombo): boolean {

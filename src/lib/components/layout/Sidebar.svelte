@@ -48,7 +48,7 @@
     <span class="nav-heading">Navegación</span>
     <nav class="nav" aria-label="Navegación principal">
       {#each NAV_ITEMS as item, idx (item.href)}
-        {@const Icon = item.icon}
+        {const Icon = item.icon}
         <a
           href={item.href}
           draggable="false"

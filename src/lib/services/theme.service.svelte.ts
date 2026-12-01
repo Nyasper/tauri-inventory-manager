@@ -31,7 +31,9 @@ class ThemeService {
     } catch {
       /* ignore */
     }
-    document.documentElement.setAttribute("data-theme", this.theme);
+    if (typeof document !== "undefined") {
+      document.documentElement.setAttribute("data-theme", this.theme);
+    }
   }
 }
 

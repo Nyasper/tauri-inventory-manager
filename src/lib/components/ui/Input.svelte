@@ -1,12 +1,14 @@
 <script lang="ts">
   let {
     label,
+    ariaLabel,
     value = $bindable(""),
     placeholder = "",
     type = "text",
     disabled = false,
   }: {
     label?: string;
+    ariaLabel?: string;
     value?: string;
     placeholder?: string;
     type?: string;
@@ -19,7 +21,16 @@
 {#if label}
   <label class="field-label" for={id}>{label}</label>
 {/if}
-<input {id} {type} bind:value {placeholder} {disabled} class="input" autocomplete="off" />
+<input
+  {id}
+  {type}
+  bind:value
+  {placeholder}
+  {disabled}
+  aria-label={ariaLabel}
+  class="input"
+  autocomplete="off"
+/>
 
 <style>
   .field-label {

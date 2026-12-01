@@ -86,7 +86,7 @@
       {/if}
     </span>
     <span class="toast-message">{feedbackService.message}</span>
-    <button type="button" aria-label="Cerrar aviso" onclick={() => (feedbackService.message = "")}>
+    <button type="button" aria-label="Cerrar aviso" onclick={() => feedbackService.dismiss()}>
       <X size={16} />
     </button>
   </div>

@@ -54,6 +54,12 @@
     box-shadow: 0 0 0 3px var(--primary-ring);
   }
 
+  .textarea:disabled {
+    background: var(--surface-2);
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+
   .textarea::placeholder {
     color: var(--text-muted);
   }

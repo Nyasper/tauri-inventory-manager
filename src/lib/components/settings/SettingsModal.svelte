@@ -295,12 +295,12 @@
     try {
       await backupService.restore(path);
       modalService.closeBelowTop();
+      await settingsService.load();
       await Promise.all([
-        settingsService.load(),
         categoriesService.load(),
         suppliersService.load(),
         productsService.load(),
-        movementsService.load(),
+        movementsService.load({ pageSize: settingsService.settings.movements_page_size, page: 0 }),
       ]);
       syncSettingsInputs();
       refreshAutoBackups();

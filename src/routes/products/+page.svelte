@@ -426,7 +426,7 @@
               class="icon-btn"
               type="button"
               title="Editar"
-              aria-label="Editar"
+              aria-label={`Editar ${product.name}`}
               onclick={(e) => {
                 e.stopPropagation();
                 openEdit(product);
@@ -441,7 +441,7 @@
               <button
                 class="icon-btn danger"
                 type="button"
-                aria-label="Archivar"
+                aria-label={`Archivar ${product.name}`}
                 disabled={product.stock > 0}
                 onclick={(e) => {
                   e.stopPropagation();

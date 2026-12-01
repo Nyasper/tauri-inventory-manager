@@ -148,6 +148,12 @@
     box-shadow: 0 0 0 3px var(--primary-ring);
   }
 
+  .input:disabled {
+    background: var(--surface-2);
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+
   .input.error,
   .input.error:focus {
     border-color: var(--danger);

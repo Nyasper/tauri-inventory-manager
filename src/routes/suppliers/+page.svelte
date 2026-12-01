@@ -222,7 +222,7 @@
               class="icon-btn"
               type="button"
               title="Editar"
-              aria-label="Editar"
+              aria-label={`Editar ${supplier.name}`}
               onclick={() => openEdit(supplier)}
             >
               <Pencil size={16} />
@@ -231,7 +231,7 @@
               class="icon-btn danger"
               type="button"
               title="Archivar"
-              aria-label="Archivar"
+              aria-label={`Archivar ${supplier.name}`}
               onclick={() => archiveSupplier(supplier)}
             >
               <Archive size={16} />

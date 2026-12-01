@@ -246,7 +246,7 @@ const CATEGORY_ICON_FALLBACKS: Record<string, IconName> = {
 export function iconNameFor(value: string | null | undefined): IconName {
   if (!value) return "box";
   const key = value.toLowerCase();
-  if (key in ICONS) return key as IconName;
+  if (Object.hasOwn(ICONS, key)) return key as IconName;
   for (const [label, icon] of Object.entries(CATEGORY_ICON_FALLBACKS)) {
     if (key.includes(label)) return icon;
   }
