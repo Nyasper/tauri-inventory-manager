@@ -38,10 +38,7 @@
         />
       </svg>
     </span>
-    <div class="brand-text">
-      <span class="brand-name">Inventario</span>
-      <span class="brand-sub">Gestión de stock</span>
-    </div>
+    <span class="brand-name">Gestor de Inventario</span>
   </div>
 
   <div class="nav-section">
@@ -132,24 +129,12 @@
     height: 24px;
   }
 
-  .brand-text {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-
   .brand-name {
     font-weight: 600;
-    font-size: 0.96875rem;
+    font-size: 0.9375rem;
     line-height: 1.2;
     letter-spacing: -0.02em;
     color: var(--text);
-  }
-
-  .brand-sub {
-    font-size: 0.71875rem;
-    color: var(--text-muted);
-    line-height: 1.25;
   }
 
   .nav-section {

@@ -588,7 +588,7 @@
             <li>
               <strong>Archivado sin pérdida histórica:</strong> Al archivar un proveedor, los
               movimientos y entradas pasadas siguen conservando su nombre. Puedes consultar los
-              proveedores archivados y restaurarlos activando la casilla <em>"Archivados"</em> en la barra
+              proveedores archivados y restaurarlos activando el filtro <em>"Archivados"</em> en la barra
               superior.
             </li>
             <li>
