@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Redesigned the full desktop interface (**Nova**) across both Light and Dark themes and all 7 accent palettes, adding a layered elevation token system, guaranteed dark-mode accent button contrast (`--primary-foreground`), high-contrast dual-theme SVG text cursors, soft semantic stock and movement badges, tabular numerals, a tabbed Settings modal with visual theme previews, unified filter chips, elevated `DataTable` cards, top-bar Dashboard quick actions, and crisp 1:1 SVG rendering.
 - Split the monolithic Rust `inventory.rs` module into focused submodules (`inventory/{mod,db,products,catalog,movements,settings,backup,tests}.rs`) with no API changes.
 - Added a partial SQLite index (`movements_empty_search`) on `movements(id) WHERE search_text = ''` to avoid full-table scans on startup once historical rows are indexed.
 - Switched list services (`productsService`, `movementsService`, `suppliersService`, `categoriesService`, `ArchivedList`) to `$state.raw`, precomputed normalized product search strings, and limited the Dashboard's initial movements query to 10 items.

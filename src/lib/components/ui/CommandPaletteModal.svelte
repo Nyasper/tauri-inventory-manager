@@ -286,24 +286,25 @@
   .palette {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: 0.875rem;
   }
 
   .results {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.2rem;
     max-height: 360px;
     overflow-y: auto;
+    padding-right: 0.125rem;
   }
 
   .group-title {
-    margin-top: 0.375rem;
-    padding: 0 0.375rem;
+    margin-top: 0.5rem;
+    padding: 0 0.5rem;
     font-size: 0.6875rem;
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
     color: var(--text-muted);
   }
 
@@ -316,11 +317,13 @@
     align-items: center;
     gap: 0.375rem;
     border-radius: var(--radius-sm);
-    padding-right: 0.375rem;
+    padding-right: 0.4rem;
+    transition: background-color 0.12s var(--ease);
   }
 
   .item-row.active {
     background: var(--primary-soft);
+    box-shadow: inset 0 0 0 1px var(--primary-border);
   }
 
   .item-main {
@@ -328,8 +331,8 @@
     min-width: 0;
     display: flex;
     align-items: center;
-    gap: 0.625rem;
-    padding: 0.5rem 0.625rem;
+    gap: 0.65rem;
+    padding: 0.55rem 0.65rem;
     border: none;
     background: transparent;
     color: var(--text);
@@ -353,27 +356,34 @@
   .item-meta {
     font-size: 0.75rem;
     color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
   .item-action {
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: var(--surface);
-    color: var(--text-muted);
+    color: var(--text-secondary);
     font-size: 0.75rem;
-    padding: 0.2rem 0.5rem;
+    font-weight: 500;
+    padding: 0.25rem 0.55rem;
     cursor: pointer;
     flex-shrink: 0;
+    transition:
+      background-color 0.12s var(--ease),
+      border-color 0.12s var(--ease),
+      color 0.12s var(--ease);
   }
 
   .item-action:hover {
     background: var(--surface-2);
+    border-color: var(--border-strong);
     color: var(--text);
   }
 
   .empty {
-    padding: 1.5rem 0.5rem;
+    padding: 2rem 0.5rem;
     text-align: center;
     color: var(--text-muted);
     font-size: 0.875rem;
@@ -381,19 +391,20 @@
 
   .palette-hint {
     display: flex;
-    gap: 1rem;
-    padding-top: 0.5rem;
+    gap: 1.125rem;
+    padding-top: 0.625rem;
     border-top: 1px solid var(--border);
     font-size: 0.75rem;
     color: var(--text-muted);
   }
 
   kbd {
-    padding: 0.0625rem 0.3rem;
+    padding: 0.08rem 0.35rem;
     border: 1px solid var(--border);
-    border-radius: 4px;
+    border-radius: 5px;
     background: var(--surface-2);
     font-family: inherit;
     font-size: 0.7rem;
+    font-weight: 500;
   }
 </style>

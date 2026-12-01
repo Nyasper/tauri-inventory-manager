@@ -28,7 +28,18 @@
   import Button from "#lib/components/ui/Button.svelte";
   import ExportMenu from "#lib/components/ui/ExportMenu.svelte";
   import { exportService } from "#lib/services/export.service.js";
-  import { Search, Plus, Minus, History, Pencil, Trash, Archive, Undo2, X } from "@lucide/svelte";
+  import {
+    Search,
+    Plus,
+    Minus,
+    History,
+    Pencil,
+    Trash,
+    Archive,
+    Undo2,
+    X,
+    TriangleAlert,
+  } from "@lucide/svelte";
   import EmptyState from "#lib/components/ui/EmptyState.svelte";
 
   productsService.load();
@@ -248,15 +259,6 @@
 </script>
 
 <div class="toolbar">
-  <label><input type="checkbox" bind:checked={archivedList.showingArchived} /> Archivados</label>
-  <label>
-    <input
-      type="checkbox"
-      checked={stockFilter === "low"}
-      onchange={(e) => setStockFilter(e.currentTarget.checked ? "low" : "")}
-    /> Stock bajo / agotado
-  </label>
-  {#if targetId}<Button variant="secondary" onclick={clearTarget}>Ver todos</Button>{/if}
   <div class="search">
     <SearchInput
       placeholder="Buscar productos..."
@@ -269,8 +271,30 @@
     <Select ariaLabel="Categoría" bind:value={categoryFilter} options={categoryOptions} />
   </div>
 
+  <button
+    type="button"
+    class={["filter-chip danger", { active: stockFilter === "low" }]}
+    aria-pressed={stockFilter === "low"}
+    onclick={() => setStockFilter(stockFilter === "low" ? "" : "low")}
+  >
+    <TriangleAlert size={14} />
+    <span>Stock bajo / agotado</span>
+  </button>
+
+  <button
+    type="button"
+    class={["filter-chip", { active: archivedList.showingArchived }]}
+    aria-pressed={archivedList.showingArchived}
+    onclick={() => (archivedList.showingArchived = !archivedList.showingArchived)}
+  >
+    <Archive size={14} />
+    <span>Archivados</span>
+  </button>
+
+  {#if targetId}<Button variant="secondary" onclick={clearTarget}>Ver todos</Button>{/if}
+
   {#if hasActiveFilters}
-    <Button variant="secondary" icon={X} onclick={clearFilters}>Limpiar filtros</Button>
+    <Button variant="ghost" size="sm" icon={X} onclick={clearFilters}>Limpiar</Button>
   {/if}
 
   <div class="spacer"></div>
@@ -438,7 +462,8 @@
   .toolbar {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    flex-wrap: wrap;
+    gap: 0.625rem;
     margin-bottom: 1.25rem;
   }
 
@@ -469,10 +494,10 @@
     top: 0.5rem;
     right: 0.75rem;
     z-index: 2;
-    padding: 0.25rem 0.5rem;
+    padding: 0.25rem 0.6rem;
     border: 1px solid var(--border);
     border-radius: 999px;
-    background: var(--surface);
+    background: var(--surface-elevated);
     color: var(--text-muted);
     box-shadow: var(--shadow-sm);
     font-size: 0.75rem;
@@ -480,7 +505,7 @@
 
   .actions {
     display: flex;
-    gap: 0.125rem;
+    gap: 0.15rem;
   }
 
   .archive-wrap {
@@ -491,21 +516,24 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
     border: none;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: transparent;
     color: var(--text-muted);
     cursor: pointer;
+    transition:
+      background-color 0.12s var(--ease),
+      color 0.12s var(--ease);
   }
 
-  .icon-btn:hover {
-    background: var(--surface-3);
+  .icon-btn:hover:not(:disabled) {
+    background: var(--surface-2);
     color: var(--text);
   }
 
-  .icon-btn.danger:hover {
+  .icon-btn.danger:hover:not(:disabled) {
     background: var(--danger-soft);
     color: var(--danger);
   }

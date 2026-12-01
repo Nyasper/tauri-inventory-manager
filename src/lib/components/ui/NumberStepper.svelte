@@ -202,53 +202,60 @@
     margin-bottom: 0.375rem;
     font-size: 0.8125rem;
     font-weight: 500;
-    color: var(--text-muted);
+    color: var(--text-secondary);
   }
 
   .stepper {
     display: flex;
     align-items: stretch;
+    height: 36px;
     width: max-content;
     max-width: 100%;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     background: var(--surface);
     overflow: hidden;
+    box-shadow: var(--shadow-xs);
     transition:
-      border-color 0.15s,
-      box-shadow 0.15s;
+      border-color 0.15s var(--ease),
+      box-shadow 0.15s var(--ease);
+  }
+
+  .stepper:hover:not(.disabled) {
+    border-color: var(--border-strong);
   }
 
   .stepper:focus-within {
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px var(--primary-soft);
+    box-shadow: 0 0 0 3px var(--primary-ring);
   }
 
   .stepper.error,
   .stepper.error:focus-within {
     border-color: var(--danger);
+    box-shadow: 0 0 0 3px var(--danger-soft);
   }
 
   .step-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2rem;
+    width: 2.125rem;
     flex-shrink: 0;
     border: none;
     background: var(--surface-2);
     color: var(--text-muted);
     cursor: pointer;
     transition:
-      background-color 0.15s,
-      color 0.15s;
+      background-color 0.15s var(--ease),
+      color 0.15s var(--ease);
   }
 
   .bound-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0 0.5rem;
+    padding: 0 0.55rem;
     flex-shrink: 0;
     border: none;
     background: var(--surface-2);
@@ -256,11 +263,11 @@
     font-size: 0.6875rem;
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.03em;
     cursor: pointer;
     transition:
-      background-color 0.15s,
-      color 0.15s;
+      background-color 0.15s var(--ease),
+      color 0.15s var(--ease);
   }
 
   .step-btn:hover:not(:disabled),
@@ -271,20 +278,22 @@
 
   .step-btn:disabled,
   .bound-btn:disabled {
-    opacity: 0.4;
+    opacity: 0.38;
     cursor: not-allowed;
   }
 
   .step-input {
     flex: none;
-    width: 3rem;
+    width: 3.5rem;
     min-width: 0;
     border: none;
     outline: none;
     background: transparent;
     color: var(--text);
     text-align: center;
-    padding: 0.5rem 0.25rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    padding: 0 0.25rem;
   }
 
   .stepper-error {

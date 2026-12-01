@@ -40,34 +40,42 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
-    padding: 3rem 1rem;
+    gap: 0.55rem;
+    padding: 3.5rem 1.5rem;
     text-align: center;
+    background: var(--surface);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius);
   }
 
   .empty-icon {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 60px;
-    height: 60px;
-    border-radius: 999px;
-    background: linear-gradient(135deg, var(--primary-soft), var(--surface-2));
+    width: 58px;
+    height: 58px;
+    border-radius: var(--radius);
+    background: var(--primary-soft);
     color: var(--primary);
-    box-shadow: inset 0 0 0 1px var(--border);
-    margin-bottom: 0.25rem;
+    border: 1px solid var(--primary-border);
+    box-shadow: var(--shadow-xs);
+    margin-bottom: 0.35rem;
   }
 
   h3 {
     font-size: 1rem;
+    font-weight: 600;
+    color: var(--text);
   }
 
   p {
     color: var(--text-muted);
-    max-width: 340px;
+    font-size: 0.875rem;
+    max-width: 360px;
+    line-height: 1.5;
   }
 
   .empty-action {
-    margin-top: 0.5rem;
+    margin-top: 0.625rem;
   }
 </style>

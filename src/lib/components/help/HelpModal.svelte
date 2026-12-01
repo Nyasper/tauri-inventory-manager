@@ -433,7 +433,14 @@
           <div class="card-grid">
             <div class="info-card">
               <div class="card-header">
-                <Badge fixedWidth background="var(--success)" textColor="#ffffff">Entrada</Badge>
+                <Badge
+                  fixedWidth
+                  background="var(--success-soft)"
+                  textColor="var(--success)"
+                  borderColor="var(--success-border)"
+                >
+                  Entrada
+                </Badge>
                 <h3>Entrada de Stock</h3>
               </div>
               <p>
@@ -444,7 +451,14 @@
 
             <div class="info-card">
               <div class="card-header">
-                <Badge fixedWidth background="var(--danger)" textColor="#ffffff">Salida</Badge>
+                <Badge
+                  fixedWidth
+                  background="var(--danger-soft)"
+                  textColor="var(--danger)"
+                  borderColor="var(--danger-border)"
+                >
+                  Salida
+                </Badge>
                 <h3>Salida de Stock</h3>
               </div>
               <p>
@@ -964,12 +978,12 @@
 
   .info-card {
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius);
     background: var(--surface-2);
-    padding: 0.875rem;
+    padding: 0.95rem 1rem;
     display: flex;
     flex-direction: column;
-    gap: 0.375rem;
+    gap: 0.4rem;
   }
 
   .card-header {
@@ -1047,7 +1061,7 @@
 
   .tip-box {
     background: var(--primary-soft);
-    border: 1px solid var(--border);
+    border: 1px solid var(--primary-border);
     color: var(--text);
   }
 
@@ -1071,7 +1085,7 @@
 
   .warning-box {
     background: var(--warning-soft);
-    border: 1px solid var(--warning);
+    border: 1px solid var(--warning-border);
     color: var(--text);
   }
 

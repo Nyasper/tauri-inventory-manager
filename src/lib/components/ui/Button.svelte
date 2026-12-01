@@ -38,8 +38,8 @@
   {title}
 >
   {#if icon}
-    {const Icon = icon}
-    <Icon size={size === "sm" ? 15 : 16} />
+    {@const Icon = icon}
+    <Icon size={size === "sm" ? 14 : 16} />
   {/if}
   {#if children}
     <span>{@render children()}</span>
@@ -51,58 +51,77 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
+    gap: 0.45rem;
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
     font-weight: 500;
     cursor: pointer;
     transition:
-      background-color 0.15s,
-      border-color 0.15s,
-      color 0.15s;
+      background-color 0.15s var(--ease),
+      border-color 0.15s var(--ease),
+      color 0.15s var(--ease),
+      box-shadow 0.15s var(--ease);
     white-space: nowrap;
+    user-select: none;
   }
 
   .btn:disabled {
-    opacity: 0.5;
+    opacity: 0.48;
     cursor: not-allowed;
   }
 
   .btn-md {
-    padding: 0.5rem 0.875rem;
+    height: 36px;
+    padding: 0 0.875rem;
     font-size: 0.875rem;
   }
 
   .btn-sm {
-    padding: 0.375rem 0.625rem;
+    height: 30px;
+    padding: 0 0.65rem;
     font-size: 0.8125rem;
   }
 
   .btn.icon-only {
-    padding: 0.5rem;
+    width: 36px;
+    padding: 0;
+  }
+
+  .btn-sm.icon-only {
+    width: 30px;
+    padding: 0;
   }
 
   .btn-primary {
     background: var(--primary);
-    color: #fff;
+    color: var(--primary-foreground);
+    box-shadow:
+      var(--shadow-xs),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
   }
+
   .btn-primary:hover:not(:disabled) {
     background: var(--primary-hover);
+    box-shadow: var(--shadow-sm);
   }
 
   .btn-secondary {
     background: var(--surface);
     color: var(--text);
     border-color: var(--border);
+    box-shadow: var(--shadow-xs);
   }
+
   .btn-secondary:hover:not(:disabled) {
     background: var(--surface-2);
+    border-color: var(--border-strong);
   }
 
   .btn-ghost {
     background: transparent;
     color: var(--text-muted);
   }
+
   .btn-ghost:hover:not(:disabled) {
     background: var(--surface-2);
     color: var(--text);
@@ -110,9 +129,14 @@
 
   .btn-danger {
     background: var(--danger);
-    color: #fff;
+    color: #ffffff;
+    box-shadow:
+      var(--shadow-xs),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
   }
+
   .btn-danger:hover:not(:disabled) {
-    filter: brightness(0.92);
+    background: var(--danger-hover);
+    box-shadow: var(--shadow-sm);
   }
 </style>

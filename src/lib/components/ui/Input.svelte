@@ -27,25 +27,37 @@
     margin-bottom: 0.375rem;
     font-size: 0.8125rem;
     font-weight: 500;
-    color: var(--text-muted);
+    color: var(--text-secondary);
   }
 
   .input {
     width: 100%;
-    padding: 0.5rem 0.75rem;
+    height: 36px;
+    padding: 0 0.75rem;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     background: var(--surface);
     color: var(--text);
     outline: none;
     transition:
-      border-color 0.15s,
-      box-shadow 0.15s;
+      border-color 0.15s var(--ease),
+      box-shadow 0.15s var(--ease),
+      background-color 0.15s var(--ease);
+  }
+
+  .input:hover:not(:disabled) {
+    border-color: var(--border-strong);
   }
 
   .input:focus {
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px var(--primary-soft);
+    box-shadow: 0 0 0 3px var(--primary-ring);
+  }
+
+  .input:disabled {
+    background: var(--surface-2);
+    opacity: 0.7;
+    cursor: not-allowed;
   }
 
   .input::placeholder {

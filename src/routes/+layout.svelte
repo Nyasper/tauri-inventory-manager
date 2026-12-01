@@ -1,5 +1,7 @@
 <script lang="ts">
   import "../app.css";
+  import { fly } from "svelte/transition";
+  import { CircleAlert, CircleCheck, X } from "@lucide/svelte";
   import { feedbackService } from "#lib/services/feedback.service.svelte.js";
   import { errorMessage } from "#lib/utils/errors.js";
   import { onMount } from "svelte";
@@ -74,9 +76,19 @@
   <div
     class={["toast", { error: feedbackService.isError }]}
     role={feedbackService.isError ? "alert" : "status"}
+    transition:fly={{ y: 12, duration: 180 }}
   >
+    <span class="toast-icon" aria-hidden="true">
+      {#if feedbackService.isError}
+        <CircleAlert size={18} />
+      {:else}
+        <CircleCheck size={18} />
+      {/if}
+    </span>
     <span class="toast-message">{feedbackService.message}</span>
-    <button aria-label="Cerrar aviso" onclick={() => (feedbackService.message = "")}>×</button>
+    <button type="button" aria-label="Cerrar aviso" onclick={() => (feedbackService.message = "")}>
+      <X size={16} />
+    </button>
   </div>
 {/if}
 
@@ -86,6 +98,7 @@
     height: 100vh;
     width: 100vw;
     overflow: hidden;
+    background: var(--bg);
   }
 
   .main {
@@ -93,11 +106,18 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
+    background: var(--bg);
   }
 
   .content {
     flex: 1;
     overflow-y: auto;
-    padding: 1.5rem;
+    padding: 1.5rem 1.75rem;
+  }
+
+  @media (max-width: 1050px) {
+    .content {
+      padding: 1.125rem 1.25rem;
+    }
   }
 </style>

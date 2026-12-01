@@ -268,57 +268,59 @@
     <Button icon={Plus} onclick={openNew}>Nuevo movimiento</Button>
   </div>
 
-  <div class="filter-grid">
-    <div class="search-field">
-      <span class="field-label">Buscar</span>
-      <SearchInput
-        bind:value={searchInput}
-        placeholder="Producto, proveedor, notas, motivo…"
-        ariaLabel="Buscar movimientos"
-        onClear={() => (search = "")}
-      />
+  <div class="filter-panel">
+    <div class="filter-grid">
+      <div class="search-field">
+        <span class="field-label">Buscar</span>
+        <SearchInput
+          bind:value={searchInput}
+          placeholder="Producto, proveedor, notas, motivo…"
+          ariaLabel="Buscar movimientos"
+          onClear={() => (search = "")}
+        />
+      </div>
+      <div>
+        <SearchableSelect
+          label="Producto"
+          value={productFilter}
+          onchange={(value) => setProductFilter(value)}
+          options={productOptions}
+          placeholder="Todos"
+          searchPlaceholder="Buscar producto..."
+          clearable
+        />
+      </div>
+      <div>
+        <SearchableSelect
+          label="Proveedor"
+          bind:value={supplierFilter}
+          options={supplierOptions}
+          placeholder="Todos"
+          searchPlaceholder="Buscar proveedor..."
+          clearable
+        />
+      </div>
+      <label>Desde<input class="field" type="date" bind:value={fromDate} /></label>
+      <label>Hasta<input class="field" type="date" bind:value={toDate} /></label>
+      <div>
+        <Select
+          label="Estado"
+          bind:value={statusFilter}
+          options={[
+            { value: "all", label: "Todos" },
+            { value: "active", label: "Vigentes" },
+            { value: "cancelled", label: "Anulados" },
+          ]}
+        />
+      </div>
     </div>
-    <div>
-      <SearchableSelect
-        label="Producto"
-        value={productFilter}
-        onchange={(value) => setProductFilter(value)}
-        options={productOptions}
-        placeholder="Todos"
-        searchPlaceholder="Buscar producto..."
-        clearable
-      />
-    </div>
-    <div>
-      <SearchableSelect
-        label="Proveedor"
-        bind:value={supplierFilter}
-        options={supplierOptions}
-        placeholder="Todos"
-        searchPlaceholder="Buscar proveedor..."
-        clearable
-      />
-    </div>
-    <label>Desde<input class="field" type="date" bind:value={fromDate} /></label>
-    <label>Hasta<input class="field" type="date" bind:value={toDate} /></label>
-    <div>
-      <Select
-        label="Estado"
-        bind:value={statusFilter}
-        options={[
-          { value: "all", label: "Todos" },
-          { value: "active", label: "Vigentes" },
-          { value: "cancelled", label: "Anulados" },
-        ]}
-      />
-    </div>
-  </div>
 
-  {#if dateRangeInvalid}
-    <p class="date-warning" role="status">
-      La fecha «Desde» es posterior a «Hasta»; no habrá resultados hasta corregir el rango.
-    </p>
-  {/if}
+    {#if dateRangeInvalid}
+      <p class="date-warning" role="status">
+        La fecha «Desde» es posterior a «Hasta»; no habrá resultados hasta corregir el rango.
+      </p>
+    {/if}
+  </div>
 
   <div class={["table-state", { updating: movementsService.loading }]}>
     {#if movementsService.loading && movementsService.items.length > 0}
@@ -456,33 +458,51 @@
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    margin-bottom: 1.25rem;
+    margin-bottom: 1rem;
   }
 
   .type-filter {
-    display: flex;
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    overflow: hidden;
-    background: var(--surface);
+    background: var(--surface-2);
   }
 
   .filter-btn {
     border: none;
     background: transparent;
     color: var(--text-muted);
-    padding: 0.5rem 0.875rem;
+    padding: 0.375rem 0.875rem;
+    border-radius: var(--radius-xs);
+    font-size: 0.84375rem;
     font-weight: 500;
     cursor: pointer;
+    transition:
+      background-color 0.15s var(--ease),
+      color 0.15s var(--ease),
+      box-shadow 0.15s var(--ease);
   }
 
-  .filter-btn + .filter-btn {
-    border-left: 1px solid var(--border);
+  .filter-btn:hover:not(.active) {
+    color: var(--text);
   }
 
   .filter-btn.active {
-    background: var(--primary-soft);
+    background: var(--surface);
     color: var(--primary);
+    font-weight: 600;
+    box-shadow: var(--shadow-xs);
+  }
+
+  .filter-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.875rem 1rem;
+    margin-bottom: 1rem;
+    box-shadow: var(--shadow-xs);
   }
 
   .spacer {
@@ -492,7 +512,10 @@
   .pager {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.45rem;
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
   }
 
   .footer-actions {
@@ -503,9 +526,14 @@
   }
 
   .date-warning {
-    margin-bottom: 0.75rem;
+    margin-top: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-sm);
+    background: var(--warning-soft);
+    border: 1px solid var(--warning-border);
     color: var(--warning);
     font-size: 0.8125rem;
+    font-weight: 500;
   }
 
   .search-field {
@@ -517,26 +545,29 @@
   .field-label {
     font-size: 0.8125rem;
     font-weight: 500;
-    color: var(--text-muted);
+    color: var(--text-secondary);
   }
 
   .actions {
     display: inline-flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: 0.2rem;
   }
 
   .icon-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
     border: none;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: transparent;
     color: var(--text-muted);
     cursor: pointer;
+    transition:
+      background-color 0.12s var(--ease),
+      color 0.12s var(--ease);
   }
 
   .icon-btn:hover:not(:disabled) {
@@ -574,10 +605,10 @@
     top: 0.5rem;
     right: 0.75rem;
     z-index: 2;
-    padding: 0.25rem 0.5rem;
+    padding: 0.25rem 0.6rem;
     border: 1px solid var(--border);
     border-radius: 999px;
-    background: var(--surface);
+    background: var(--surface-elevated);
     color: var(--text-muted);
     box-shadow: var(--shadow-sm);
     font-size: 0.75rem;

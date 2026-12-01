@@ -52,7 +52,7 @@
     margin-bottom: 0.375rem;
     font-size: 0.8125rem;
     font-weight: 500;
-    color: var(--text-muted);
+    color: var(--text-secondary);
   }
 
   .wrap {
@@ -63,7 +63,8 @@
 
   .select {
     width: 100%;
-    padding: 0.5rem 2rem 0.5rem 0.75rem;
+    height: 36px;
+    padding: 0 2rem 0 0.75rem;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     background: var(--surface);
@@ -71,14 +72,26 @@
     outline: none;
     cursor: pointer;
     appearance: none;
+    box-shadow: var(--shadow-xs);
     transition:
-      border-color 0.15s,
-      box-shadow 0.15s;
+      border-color 0.15s var(--ease),
+      box-shadow 0.15s var(--ease),
+      background-color 0.15s var(--ease);
+  }
+
+  .select:hover:not(:disabled) {
+    border-color: var(--border-strong);
   }
 
   .select:focus {
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px var(--primary-soft);
+    box-shadow: 0 0 0 3px var(--primary-ring);
+  }
+
+  .select:disabled {
+    background: var(--surface-2);
+    opacity: 0.65;
+    cursor: not-allowed;
   }
 
   .wrap :global(.chevron) {

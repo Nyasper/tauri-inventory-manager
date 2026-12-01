@@ -5,12 +5,14 @@
     children,
     background,
     textColor,
+    borderColor,
     fixedWidth = false,
     title,
   }: {
     children: Snippet;
     background?: string;
     textColor?: string;
+    borderColor?: string;
     fixedWidth?: boolean;
     title?: string;
   } = $props();
@@ -20,6 +22,7 @@
   class={["badge", { "fixed-width": fixedWidth }]}
   style:background={background ?? null}
   style:color={textColor ?? null}
+  style:border-color={borderColor ?? null}
   {title}
 >
   {@render children()}
@@ -30,16 +33,20 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.375rem;
-    padding: 0.125rem 0.5rem;
+    gap: 0.35rem;
+    padding: 0.16rem 0.55rem;
+    border: 1px solid transparent;
     border-radius: 999px;
     font-size: 0.75rem;
-    font-weight: 500;
-    line-height: 1.4;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0.005em;
     white-space: nowrap;
+    box-sizing: border-box;
+    flex-shrink: 0;
   }
 
   .badge.fixed-width {
-    min-width: 5rem;
+    width: 5.75rem;
   }
 </style>

@@ -133,34 +133,49 @@
   .overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.45);
+    background: var(--overlay-bg);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
     display: flex;
     align-items: flex-start;
     justify-content: center;
-    padding: 5vh 1rem 1rem;
+    padding: 5.5vh 1rem 1.5rem;
     z-index: 1000;
     overflow-y: auto;
   }
 
   .modal {
     width: 100%;
-    background: var(--surface);
+    background: var(--surface-elevated);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-lg);
     display: flex;
     flex-direction: column;
     max-height: 86vh;
+    overflow: hidden;
+    animation: modal-pop 0.16s var(--ease);
+  }
+
+  @keyframes modal-pop {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
   }
 
   .modal-sm {
-    max-width: 420px;
+    max-width: 430px;
   }
   .modal-md {
-    max-width: 560px;
+    max-width: 580px;
   }
   .modal-lg {
-    max-width: 720px;
+    max-width: 780px;
   }
   .modal-xl {
     max-width: 1100px;
@@ -171,13 +186,14 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 1rem 1.25rem;
+    padding: 1rem 1.375rem;
     border-bottom: 1px solid var(--border);
     flex-shrink: 0;
   }
 
   .header h2 {
-    font-size: 1.05rem;
+    font-size: 1.0625rem;
+    font-weight: 600;
   }
 
   .icon-btn {
@@ -191,6 +207,9 @@
     background: transparent;
     color: var(--text-muted);
     cursor: pointer;
+    transition:
+      background-color 0.15s var(--ease),
+      color 0.15s var(--ease);
   }
 
   .icon-btn:hover {
@@ -199,7 +218,7 @@
   }
 
   .body {
-    padding: 1.25rem;
+    padding: 1.375rem;
     overflow-y: auto;
     flex: 1;
     min-height: 0;
@@ -214,9 +233,11 @@
   .footer {
     display: flex;
     justify-content: flex-end;
+    align-items: center;
     gap: 0.5rem;
-    padding: 1rem 1.25rem;
+    padding: 0.875rem 1.375rem;
     border-top: 1px solid var(--border);
+    background: var(--surface-2);
     flex-shrink: 0;
   }
 </style>

@@ -38,9 +38,13 @@
     justify-content: center;
     border-radius: var(--radius-sm);
     flex-shrink: 0;
+    border: 1px solid var(--border-subtle);
   }
 
   .tinted {
-    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.18);
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow:
+      0 2px 5px rgba(15, 23, 42, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
   }
 </style>

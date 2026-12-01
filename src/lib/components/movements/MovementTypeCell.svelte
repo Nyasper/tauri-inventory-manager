@@ -7,11 +7,21 @@
 </script>
 
 {#if type === "in"}
-  <Badge fixedWidth background="var(--success)" textColor="#ffffff">
-    <ArrowDownToLine size={13} /> Entrada
+  <Badge
+    fixedWidth
+    background="var(--success-soft)"
+    textColor="var(--success)"
+    borderColor="var(--success-border)"
+  >
+    <ArrowDownToLine size={14} /> Entrada
   </Badge>
 {:else}
-  <Badge fixedWidth background="var(--danger)" textColor="#ffffff">
-    <ArrowUpFromLine size={13} /> Salida
+  <Badge
+    fixedWidth
+    background="var(--danger-soft)"
+    textColor="var(--danger)"
+    borderColor="var(--danger-border)"
+  >
+    <ArrowUpFromLine size={14} /> Salida
   </Badge>
 {/if}

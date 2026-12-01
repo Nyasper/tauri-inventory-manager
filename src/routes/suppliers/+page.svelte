@@ -14,6 +14,7 @@
   import MovementFormModal from "#lib/components/movements/MovementFormModal.svelte";
   import DeleteRecordModal from "#lib/components/ui/DeleteRecordModal.svelte";
   import Button from "#lib/components/ui/Button.svelte";
+  import SearchInput from "#lib/components/ui/SearchInput.svelte";
   import ExportMenu from "#lib/components/ui/ExportMenu.svelte";
   import { exportService } from "#lib/services/export.service.js";
   import { Plus, Truck, Pencil, Trash, Archive, Undo2 } from "@lucide/svelte";
@@ -115,8 +116,24 @@
 </script>
 
 <div class="toolbar">
+  <div class="search">
+    <SearchInput
+      placeholder="Buscar proveedores..."
+      ariaLabel="Buscar proveedores"
+      value={table.atoms.globalFilter.get() ?? ""}
+      oninput={(value) => table.setGlobalFilter(value)}
+    />
+  </div>
+  <button
+    type="button"
+    class={["filter-chip", { active: archivedList.showingArchived }]}
+    aria-pressed={archivedList.showingArchived}
+    onclick={() => (archivedList.showingArchived = !archivedList.showingArchived)}
+  >
+    <Archive size={14} />
+    <span>Archivados</span>
+  </button>
   {#if targetId}<Button variant="secondary" onclick={clearTarget}>Ver todos</Button>{/if}
-  <label><input type="checkbox" bind:checked={archivedList.showingArchived} /> Archivados</label>
   <div class="spacer"></div>
   <ExportMenu
     disabled={visibleSuppliers.length === 0}
@@ -160,7 +177,7 @@
   {:else}
     <DataTable
       {table}
-      searchPlaceholder="Buscar proveedores..."
+      showSearch={false}
       onRowClick={openEdit}
       rowClickable={(supplier) => !supplier.isArchived}
       rowActionLabel={(supplier) => `Editar ${supplier.name}`}
@@ -230,8 +247,13 @@
   .toolbar {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    flex-wrap: wrap;
+    gap: 0.625rem;
     margin-bottom: 1.25rem;
+  }
+
+  .search {
+    width: 260px;
   }
 
   .suppliers-state {
@@ -247,10 +269,10 @@
     top: 0.5rem;
     right: 0.75rem;
     z-index: 2;
-    padding: 0.25rem 0.5rem;
+    padding: 0.25rem 0.6rem;
     border: 1px solid var(--border);
     border-radius: 999px;
-    background: var(--surface);
+    background: var(--surface-elevated);
     color: var(--text-muted);
     box-shadow: var(--shadow-sm);
     font-size: 0.75rem;
@@ -262,24 +284,27 @@
 
   .actions {
     display: flex;
-    gap: 0.125rem;
+    gap: 0.15rem;
   }
 
   .icon-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
     border: none;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: transparent;
     color: var(--text-muted);
     cursor: pointer;
+    transition:
+      background-color 0.12s var(--ease),
+      color 0.12s var(--ease);
   }
 
   .icon-btn:hover {
-    background: var(--surface-3);
+    background: var(--surface-2);
     color: var(--text);
   }
 

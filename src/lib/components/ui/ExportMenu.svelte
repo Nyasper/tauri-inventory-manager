@@ -134,7 +134,8 @@
     align-items: center;
     justify-content: center;
     gap: 0.45rem;
-    padding: 0.5rem 0.75rem 0.5rem 0.875rem;
+    height: 36px;
+    padding: 0 0.7rem 0 0.825rem;
     font-size: 0.875rem;
     font-weight: 500;
     white-space: nowrap;
@@ -143,17 +144,19 @@
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);
+    box-shadow: var(--shadow-xs);
     transition:
-      background-color 0.15s,
-      border-color 0.15s;
+      background-color 0.15s var(--ease),
+      border-color 0.15s var(--ease);
   }
 
   .trigger:hover:not(:disabled) {
     background: var(--surface-2);
+    border-color: var(--border-strong);
   }
 
   .trigger:disabled {
-    opacity: 0.5;
+    opacity: 0.48;
     cursor: not-allowed;
   }
 
@@ -161,7 +164,7 @@
     display: inline-flex;
     align-items: center;
     color: var(--text-muted);
-    transition: transform 0.15s ease;
+    transition: transform 0.15s var(--ease);
   }
 
   .chevron.rotated {
@@ -171,23 +174,23 @@
   .menu {
     position: absolute;
     z-index: 40;
-    min-width: 15.5rem;
-    padding: 0.3rem;
+    min-width: 16rem;
+    padding: 0.35rem;
     display: flex;
     flex-direction: column;
-    gap: 0.125rem;
-    background: var(--surface);
+    gap: 0.15rem;
+    background: var(--surface-elevated);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.16);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
   }
 
   .menu.dir-down {
-    top: calc(100% + 0.35rem);
+    top: calc(100% + 0.4rem);
   }
 
   .menu.dir-up {
-    bottom: calc(100% + 0.35rem);
+    bottom: calc(100% + 0.4rem);
   }
 
   .menu.align-right {
@@ -201,16 +204,16 @@
   .menu-item {
     display: flex;
     align-items: flex-start;
-    gap: 0.625rem;
+    gap: 0.65rem;
     width: 100%;
-    padding: 0.5rem 0.625rem;
+    padding: 0.55rem 0.65rem;
     border: none;
-    border-radius: calc(var(--radius-sm) - 2px);
+    border-radius: var(--radius-sm);
     background: transparent;
     color: var(--text);
     text-align: left;
     cursor: pointer;
-    transition: background-color 0.12s;
+    transition: background-color 0.12s var(--ease);
   }
 
   .menu-item:hover,
@@ -223,7 +226,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    margin-top: 0.1rem;
+    width: 30px;
+    height: 30px;
+    border-radius: var(--radius-xs);
+    background: var(--primary-soft);
     color: var(--primary);
     flex-shrink: 0;
   }
@@ -231,12 +237,12 @@
   .item-text {
     display: flex;
     flex-direction: column;
-    gap: 0.1rem;
+    gap: 0.125rem;
   }
 
   .item-label {
     font-size: 0.875rem;
-    font-weight: 500;
+    font-weight: 600;
     line-height: 1.25;
   }
 

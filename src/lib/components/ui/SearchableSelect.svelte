@@ -324,7 +324,7 @@
     margin-bottom: 0.375rem;
     font-size: 0.8125rem;
     font-weight: 500;
-    color: var(--text-muted);
+    color: var(--text-secondary);
   }
 
   .searchable-select {
@@ -344,7 +344,8 @@
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    padding: 0.5rem 0.75rem;
+    height: 36px;
+    padding: 0 0.75rem;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     background: var(--surface);
@@ -354,19 +355,25 @@
     outline: none;
     cursor: pointer;
     user-select: none;
+    box-shadow: var(--shadow-xs);
     transition:
-      border-color 0.15s,
-      box-shadow 0.15s;
+      border-color 0.15s var(--ease),
+      box-shadow 0.15s var(--ease);
+  }
+
+  .trigger:hover:not(:disabled) {
+    border-color: var(--border-strong);
   }
 
   .searchable-select.open .trigger,
   .trigger:focus {
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px var(--primary-soft);
+    box-shadow: 0 0 0 3px var(--primary-ring);
   }
 
   .searchable-select.disabled .trigger {
-    opacity: 0.6;
+    background: var(--surface-2);
+    opacity: 0.65;
     cursor: not-allowed;
   }
 
@@ -387,12 +394,17 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 2px;
+    width: 20px;
+    height: 20px;
+    padding: 0;
     border: none;
     border-radius: 999px;
     background: transparent;
     color: var(--text-muted);
     cursor: pointer;
+    transition:
+      background-color 0.12s var(--ease),
+      color 0.12s var(--ease);
   }
 
   .clear-btn:hover {
@@ -402,7 +414,7 @@
 
   .searchable-select :global(.chevron) {
     color: var(--text-muted);
-    transition: transform 0.15s ease;
+    transition: transform 0.15s var(--ease);
   }
 
   .searchable-select.open :global(.chevron) {
@@ -414,12 +426,12 @@
     display: flex;
     flex-direction: column;
     z-index: 60;
-    background: var(--surface);
+    background: var(--surface-elevated);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
     overflow: hidden;
-    animation: fadeIn 0.1s ease-out;
+    animation: fadeIn 0.12s var(--ease);
   }
 
   .dropdown:not(.positioned) {
@@ -441,7 +453,7 @@
     position: relative;
     display: flex;
     align-items: center;
-    padding: 0.375rem 0.5rem;
+    padding: 0.45rem 0.5rem;
     border-bottom: 1px solid var(--border);
     background: var(--surface-2);
     flex-shrink: 0;
@@ -449,20 +461,22 @@
 
   .search-wrap :global(.search-icon) {
     position: absolute;
-    left: 0.875rem;
+    left: 0.9rem;
     color: var(--text-muted);
     pointer-events: none;
   }
 
   .search-input {
     width: 100%;
-    padding: 0.375rem 1.75rem 0.375rem 1.75rem;
+    height: 30px;
+    padding: 0 1.75rem 0 1.75rem;
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: var(--surface);
     color: var(--text);
     font-size: 0.8125rem;
     outline: none;
+    transition: border-color 0.15s var(--ease);
   }
 
   .search-input:focus {
@@ -471,7 +485,7 @@
 
   .search-clear {
     position: absolute;
-    right: 0.75rem;
+    right: 0.8rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -485,12 +499,13 @@
 
   .search-clear:hover {
     color: var(--text);
+    background: var(--surface-3);
   }
 
   .options-list {
     list-style: none;
     margin: 0;
-    padding: 0.25rem 0;
+    padding: 0.3rem;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
@@ -501,8 +516,9 @@
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    padding: 0.45rem 0.75rem;
+    padding: 0.45rem 0.625rem;
     border: none;
+    border-radius: var(--radius-xs);
     background: transparent;
     font-size: 0.8125rem;
     font-family: inherit;
@@ -510,7 +526,7 @@
     color: var(--text);
     cursor: pointer;
     user-select: none;
-    transition: background-color 0.1s;
+    transition: background-color 0.1s var(--ease);
   }
 
   .option-item.highlighted {
@@ -518,8 +534,9 @@
   }
 
   .option-item.selected {
+    background: var(--primary-soft);
     color: var(--primary);
-    font-weight: 500;
+    font-weight: 600;
   }
 
   .option-content {
@@ -546,7 +563,7 @@
   }
 
   .no-options {
-    padding: 0.875rem 0.75rem;
+    padding: 1rem 0.75rem;
     font-size: 0.8125rem;
     color: var(--text-muted);
     text-align: center;

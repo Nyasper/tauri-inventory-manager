@@ -155,10 +155,10 @@
     if (!name.trim()) return "El nombre es obligatorio.";
     if (
       presentations.some(
-        (p) => !p.name.trim() || !Number.isFinite(Number(p.factor)) || Number(p.factor) <= 0,
+        (p) => !p.name.trim() || !Number.isFinite(Number(p.factor)) || Number(p.factor) < 1,
       )
     ) {
-      return "Cada presentación necesita nombre y factor positivo.";
+      return "Cada presentación necesita nombre y un factor de al menos 1.";
     }
     if (presentations.filter((p) => Number(p.factor) === 1).length !== 1) {
       return "Debe haber exactamente una presentación base con factor 1.";
@@ -371,7 +371,7 @@
             <NumberStepper
               label="Factor"
               bind:value={presentation.factor}
-              min={0.000001}
+              min={1}
               step="any"
               requireValue
               disabled={loading}

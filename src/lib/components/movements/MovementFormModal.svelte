@@ -355,25 +355,34 @@
     />
 
     {#if selectedProduct && selectedPresentation}
-      <div class="stock-preview" aria-live="polite">
-        <p>
-          Actual: <strong>
+      <div class={["stock-preview", { invalid: projectedStock < 0 }]} aria-live="polite">
+        <div class="preview-step">
+          <span class="preview-label">Stock actual</span>
+          <strong class="preview-val tabular-nums">
             {formatNumber(selectedProduct.stock)}
-            {selectedProduct.base_presentation_name}
+            <span>{selectedProduct.base_presentation_name}</span>
           </strong>
-        </p>
-        <p>
-          {formatNumber(Number.isFinite(clampedQuantity) ? clampedQuantity : 0)} × {formatNumber(
-            selectedPresentation.factor,
-          )} = {formatNumber(Number.isFinite(baseQuantity) ? baseQuantity : 0)}
-          {selectedProduct.base_presentation_name}
-        </p>
-        <p>
-          Resultante: <strong class={{ error: projectedStock < 0 }}>
+        </div>
+        <div class="preview-step">
+          <span class="preview-label">Operación</span>
+          <span class="preview-delta tabular-nums">
+            {movementType === "in" ? "+" : "−"}{formatNumber(
+              Number.isFinite(baseQuantity) ? baseQuantity : 0,
+            )}
+            <small>
+              ({formatNumber(Number.isFinite(clampedQuantity) ? clampedQuantity : 0)} × {formatNumber(
+                selectedPresentation.factor,
+              )})
+            </small>
+          </span>
+        </div>
+        <div class="preview-step">
+          <span class="preview-label">Resultante</span>
+          <strong class={["preview-val tabular-nums", { error: projectedStock < 0 }]}>
             {Number.isFinite(projectedStock) ? formatNumber(projectedStock) : "—"}
-            {selectedProduct.base_presentation_name}
+            <span>{selectedProduct.base_presentation_name}</span>
           </strong>
-        </p>
+        </div>
       </div>
     {/if}
 
@@ -383,7 +392,10 @@
 
     <Select label="Tipo" bind:value={movementType} options={typeOptions} />
 
-    <label><input type="checkbox" bind:checked={adjustment} /> Ajuste de inventario</label>
+    <label class="check-row">
+      <input type="checkbox" bind:checked={adjustment} />
+      <span>Ajuste de inventario (requiere motivo)</span>
+    </label>
     {#if adjustment}<Textarea label="Motivo del ajuste" bind:value={reason} />{/if}
 
     {#if movementType === "in"}
@@ -423,7 +435,82 @@
   .form {
     display: flex;
     flex-direction: column;
-    gap: 0.875rem;
+    gap: 0.9rem;
+  }
+
+  .stock-preview {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+    border-radius: var(--radius);
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-border);
+  }
+
+  .stock-preview.invalid {
+    background: var(--danger-soft);
+    border-color: var(--danger-border);
+  }
+
+  .preview-step {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  .preview-label {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+  }
+
+  .preview-val {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .preview-val span {
+    font-weight: 400;
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+  }
+
+  .preview-delta {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--primary);
+  }
+
+  .stock-preview.invalid .preview-delta {
+    color: var(--danger);
+  }
+
+  .preview-delta small {
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+
+  .check-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .check-row input {
+    accent-color: var(--primary);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
   }
 
   .field-row {
@@ -455,7 +542,12 @@
   }
 
   .validation {
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-sm);
+    background: var(--warning-soft);
+    border: 1px solid var(--warning-border);
     color: var(--warning);
     font-size: 0.8125rem;
+    font-weight: 500;
   }
 </style>

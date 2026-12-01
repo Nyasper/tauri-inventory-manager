@@ -256,19 +256,31 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
+    padding-bottom: 0.875rem;
+    border-bottom: 1px solid var(--border-subtle);
   }
 
   .id {
     margin-left: auto;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
     color: var(--text-muted);
     font-size: 0.75rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
   }
 
   .fields {
     display: grid;
     grid-template-columns: 170px minmax(0, 1fr);
-    gap: 0.5rem 1rem;
+    gap: 0.65rem 1.25rem;
     margin: 0;
+    padding: 1rem 1.125rem;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    border: 1px solid var(--border-subtle);
   }
 
   .fields dt {
