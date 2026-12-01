@@ -198,6 +198,15 @@ fn copy_database_with_sidecars(src: &Path, dest: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+/// Comprueba si `candidate` apunta a la base de datos activa o a alguno de sus
+/// archivos auxiliares (`-wal`, `-shm`, `pre-restore-backup.db`).
+pub(crate) fn is_live_db_file(candidate: &Path, live: &Path) -> bool {
+    same_path(candidate, live)
+        || same_path(candidate, &with_suffix(live, "-wal"))
+        || same_path(candidate, &with_suffix(live, "-shm"))
+        || same_path(candidate, &live.with_file_name("pre-restore-backup.db"))
+}
+
 /// Create a consistent snapshot of the live database into `dest`. The snapshot
 /// is written next to the destination and renamed at the end, so a failure
 /// never destroys a previous backup. `live` es la base en uso: sobrescribirla
@@ -207,7 +216,7 @@ pub(super) async fn backup_database_db(
     dest: &Path,
     live: &Path,
 ) -> Result<(), CommandError> {
-    if same_path(dest, live) {
+    if is_live_db_file(dest, live) {
         return Err(CommandError::new(
             "backup_same_file",
             "Elige un archivo distinto de la base de datos en uso.",
@@ -221,7 +230,11 @@ pub(super) async fn backup_database_db(
             ));
         }
     }
-    let temp = with_suffix(dest, ".tmp");
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let temp = with_suffix(dest, &format!(".tmp.{}.{nanos}", std::process::id()));
     let _ = std::fs::remove_file(&temp);
     if let Err(e) = sqlx::query("VACUUM INTO ?")
         .bind(temp.to_string_lossy().as_ref())

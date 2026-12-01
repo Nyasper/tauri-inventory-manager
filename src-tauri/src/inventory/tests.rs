@@ -786,7 +786,9 @@ fn delete_password_can_be_changed_with_the_current_one() {
         update_delete_password(&db, "admin".into(), "  nueva  ".into())
             .await
             .unwrap();
-        assert_eq!(get_delete_password(&db).await.unwrap(), "nueva");
+        let stored = get_delete_password(&db).await.unwrap();
+        assert!(stored.starts_with("$argon2id$"), "expected Argon2id hash, got {stored}");
+        assert_ne!(stored, "nueva");
 
         let water = fixture(&db, "Agua").await;
         create_movement_db(&db, movement(water, "in", 1.0))

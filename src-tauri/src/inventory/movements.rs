@@ -44,7 +44,23 @@ pub(super) async fn create_movement_db(db: &Db, input: MovementInput) -> Result<
             "Una salida no admite proveedor.",
         ));
     }
-    if input.adjustment && input.reason.as_deref().unwrap_or("").trim().is_empty() {
+    let notes = input
+        .notes
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string);
+    let reason = if input.adjustment {
+        input
+            .reason
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+    } else {
+        None
+    };
+    if input.adjustment && reason.is_none() {
         return Err(CommandError::new(
             "adjustment_reason_required",
             "Indica el motivo del ajuste.",
@@ -91,8 +107,8 @@ pub(super) async fn create_movement_db(db: &Db, input: MovementInput) -> Result<
     let search_text = movement_search_text(
         &row.get::<String, _>("product_name"),
         supplier_name.as_deref(),
-        input.notes.as_deref(),
-        input.reason.as_deref(),
+        notes.as_deref(),
+        reason.as_deref(),
         None,
     );
     if sqlx::query("UPDATE products SET stock=round(stock+?,6),updated_at=datetime('now') WHERE id=? AND round(stock+?,6)>=0 AND round(stock+?,6)<=1000000000")
@@ -106,6 +122,12 @@ pub(super) async fn create_movement_db(db: &Db, input: MovementInput) -> Result<
         .rows_affected()
         != 1
     {
+        if delta > 0.0 {
+            return Err(CommandError::new(
+                "stock_limit_exceeded",
+                "El stock resultante supera el límite máximo permitido (1.000 millones).",
+            ));
+        }
         return Err(CommandError::new(
             "insufficient_stock",
             "Stock insuficiente o cantidad fuera del límite permitido.",
@@ -122,9 +144,9 @@ pub(super) async fn create_movement_db(db: &Db, input: MovementInput) -> Result<
         .bind(base)
         .bind(input.supplier_id)
         .bind(&supplier_name)
-        .bind(input.notes)
+        .bind(notes)
         .bind(if input.adjustment { "adjustment" } else { "regular" })
-        .bind(input.reason)
+        .bind(reason)
         .bind(search_text)
         .execute(&mut *tx)
         .await
@@ -217,7 +239,7 @@ pub async fn update_movement_supplier(
     update_movement_supplier_db(&db, id, supplier_id).await
 }
 
-pub(crate) async fn update_movement_supplier_db(
+pub(super) async fn update_movement_supplier_db(
     db: &Db,
     id: i64,
     supplier_id: Option<i64>,

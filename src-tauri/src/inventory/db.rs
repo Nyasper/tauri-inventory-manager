@@ -316,7 +316,10 @@ pub(super) async fn sanitize_database_state(db: &Db) -> Result<(), sqlx::Error> 
 
         let keep_id = match base_id {
             Some(bid) if pres_ids.contains(&bid) => bid,
-            _ => pres_ids[0],
+            _ => match pres_ids.first().copied() {
+                Some(first) => first,
+                None => continue,
+            },
         };
 
         for id in pres_ids {
@@ -401,6 +404,28 @@ pub(super) async fn sanitize_database_state(db: &Db) -> Result<(), sqlx::Error> 
             .execute(&mut *tx)
             .await?;
     }
+
+    // 3b. Corregir productos cuya `base_presentation_id` no coincide con su
+    // única presentación activa con factor = 1.
+    sqlx::query(
+        "UPDATE products
+         SET base_presentation_id = (
+             SELECT pr.id FROM presentations pr
+             WHERE pr.product_id = products.id AND pr.factor = 1 AND pr.archived = 0
+             ORDER BY pr.id ASC
+             LIMIT 1
+         )
+         WHERE base_presentation_id IS NULL
+            OR NOT EXISTS (
+                SELECT 1 FROM presentations pr
+                WHERE pr.id = products.base_presentation_id
+                  AND pr.product_id = products.id
+                  AND pr.factor = 1
+                  AND pr.archived = 0
+            )",
+    )
+    .execute(&mut *tx)
+    .await?;
 
     // 4. Rellenar el texto normalizado de búsqueda de los movimientos históricos
     // (bases migradas o respaldos anteriores a esta columna).

@@ -120,39 +120,14 @@ fn parse_contacts_display(raw: Option<&str>) -> String {
     let Some(value) = raw.map(str::trim).filter(|s| !s.is_empty()) else {
         return String::new();
     };
-    if value.starts_with('[') && value.ends_with(']') {
-        let inner = &value[1..value.len() - 1];
-        let mut items = Vec::new();
-        let mut current = String::new();
-        let mut in_quotes = false;
-        let mut escaped = false;
-        for ch in inner.chars() {
-            if escaped {
-                current.push(ch);
-                escaped = false;
-                continue;
-            }
-            match ch {
-                '\\' if in_quotes => escaped = true,
-                '"' => in_quotes = !in_quotes,
-                ',' if !in_quotes => {
-                    let trimmed = current.trim();
-                    if !trimmed.is_empty() {
-                        items.push(trimmed.to_string());
-                    }
-                    current.clear();
-                }
-                _ if in_quotes => current.push(ch),
-                _ => {}
-            }
-        }
-        let trimmed = current.trim();
-        if !trimmed.is_empty() {
-            items.push(trimmed.to_string());
-        }
-        if !items.is_empty() {
-            return items.join(" · ");
-        }
+    if let Ok(items) = serde_json::from_str::<Vec<String>>(value) {
+        let cleaned: Vec<&str> = items
+            .iter()
+            .map(String::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .collect();
+        return cleaned.join(" · ");
     }
     value.to_string()
 }
@@ -312,11 +287,12 @@ pub(super) async fn build_movements_document(
             } else {
                 ("Vigente", ExportTone::Default, false)
             };
-            let summary_note = m
-                .cancellation_reason
-                .as_deref()
-                .or(m.reason.as_deref())
-                .or(m.notes.as_deref())
+            fn non_empty(opt: &Option<String>) -> Option<&str> {
+                opt.as_deref().map(str::trim).filter(|s| !s.is_empty())
+            }
+            let summary_note = non_empty(&m.cancellation_reason)
+                .or_else(|| non_empty(&m.reason))
+                .or_else(|| non_empty(&m.notes))
                 .unwrap_or("");
 
             vec![

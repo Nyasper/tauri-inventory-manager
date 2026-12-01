@@ -1,7 +1,31 @@
+use std::borrow::Cow;
+
 use super::document::ExportDocument;
+
+/// Neutraliza fórmulas de hoja de cálculo (CSV formula injection) prefijando
+/// con `'` valores que comienzan con `=`, `+`, `@`, `\t`, `\r` o `-` no numérico.
+fn sanitize_csv_formula(value: &str) -> Cow<'_, str> {
+    let Some(first) = value.chars().next() else {
+        return Cow::Borrowed(value);
+    };
+    let is_numeric_negative = first == '-'
+        && value.len() > 1
+        && value[1..]
+            .chars()
+            .all(|c| c.is_ascii_digit() || c == '.' || c == ',');
+    if matches!(first, '=' | '+' | '@' | '\t' | '\r') || (first == '-' && !is_numeric_negative) {
+        let mut safe = String::with_capacity(value.len() + 1);
+        safe.push('\'');
+        safe.push_str(value);
+        Cow::Owned(safe)
+    } else {
+        Cow::Borrowed(value)
+    }
+}
 
 /// Escapa un campo según RFC 4180 para archivos CSV compatibles con Excel y LibreOffice.
 pub(super) fn csv_escape(value: &str) -> String {
+    let value = sanitize_csv_formula(value);
     if value.contains([',', '"', '\n', '\r']) {
         let mut escaped = String::with_capacity(value.len() + 2);
         escaped.push('"');
@@ -14,7 +38,7 @@ pub(super) fn csv_escape(value: &str) -> String {
         escaped.push('"');
         escaped
     } else {
-        value.to_string()
+        value.into_owned()
     }
 }
 

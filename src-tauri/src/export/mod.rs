@@ -1,20 +1,29 @@
-use std::path::Path;
-use tauri::State;
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+use tauri::{AppHandle, State};
 
 use crate::{
-    inventory::{db::with_suffix, CommandError, DbState},
+    inventory::{backup::is_live_db_file, db::with_suffix, db_path, CommandError, DbState},
     queries::MovementFilters,
 };
 
 mod csv;
 mod datasets;
-pub mod document;
+mod document;
 mod pdf;
 
 pub use document::ExportFormat;
 
 use datasets::{build_movements_document, build_products_document, build_suppliers_document};
 use document::ExportDocument;
+
+fn unique_temp_path(dest: &Path) -> PathBuf {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    with_suffix(dest, &format!(".tmp.{}.{nanos}", std::process::id()))
+}
 
 /// Escribe bytes en un archivo destino de forma atómica (archivo temporal + rename).
 fn write_bytes_atomic(dest: &Path, bytes: &[u8], label: &str) -> Result<(), CommandError> {
@@ -26,7 +35,7 @@ fn write_bytes_atomic(dest: &Path, bytes: &[u8], label: &str) -> Result<(), Comm
             ));
         }
     }
-    let temp = with_suffix(dest, ".tmp");
+    let temp = unique_temp_path(dest);
     let _ = std::fs::remove_file(&temp);
     if let Err(e) = std::fs::write(&temp, bytes) {
         eprintln!("{label} export write error: {e}");
@@ -61,40 +70,68 @@ pub(crate) fn write_document(
     Ok(doc.rows.len())
 }
 
+async fn write_document_checked(
+    app: &AppHandle,
+    doc: ExportDocument,
+    format: ExportFormat,
+    dest_path: String,
+) -> Result<usize, CommandError> {
+    let live = db_path(app)?;
+    let dest = PathBuf::from(dest_path);
+    if is_live_db_file(&dest, &live) {
+        return Err(CommandError::new(
+            "export_same_file",
+            "No puedes exportar sobre la base de datos en uso.",
+        ));
+    }
+    tauri::async_runtime::spawn_blocking(move || write_document(&doc, format, &dest))
+        .await
+        .map_err(|_| CommandError::new("export_failed", "No se pudo completar la exportación."))?
+}
+
 #[tauri::command]
 pub async fn export_products(
+    app: AppHandle,
     state: State<'_, DbState>,
     dest_path: String,
     format: ExportFormat,
     archived_only: bool,
 ) -> Result<usize, CommandError> {
-    let pool = state.pool().read().await;
-    let doc = build_products_document(&pool, archived_only).await?;
-    write_document(&doc, format, Path::new(&dest_path))
+    let doc = {
+        let pool = state.pool().read().await;
+        build_products_document(&pool, archived_only).await?
+    };
+    write_document_checked(&app, doc, format, dest_path).await
 }
 
 #[tauri::command]
 pub async fn export_movements(
+    app: AppHandle,
     state: State<'_, DbState>,
     dest_path: String,
     format: ExportFormat,
     filters: MovementFilters,
 ) -> Result<usize, CommandError> {
-    let pool = state.pool().read().await;
-    let doc = build_movements_document(&pool, &filters).await?;
-    write_document(&doc, format, Path::new(&dest_path))
+    let doc = {
+        let pool = state.pool().read().await;
+        build_movements_document(&pool, &filters).await?
+    };
+    write_document_checked(&app, doc, format, dest_path).await
 }
 
 #[tauri::command]
 pub async fn export_suppliers(
+    app: AppHandle,
     state: State<'_, DbState>,
     dest_path: String,
     format: ExportFormat,
     archived_only: bool,
 ) -> Result<usize, CommandError> {
-    let pool = state.pool().read().await;
-    let doc = build_suppliers_document(&pool, archived_only).await?;
-    write_document(&doc, format, Path::new(&dest_path))
+    let doc = {
+        let pool = state.pool().read().await;
+        build_suppliers_document(&pool, archived_only).await?
+    };
+    write_document_checked(&app, doc, format, dest_path).await
 }
 
 #[cfg(test)]
@@ -111,6 +148,11 @@ mod tests {
             "\"Caja \"\"grande\"\"\""
         );
         assert_eq!(csv::csv_escape("Línea 1\nLínea 2"), "\"Línea 1\nLínea 2\"");
+        assert_eq!(csv::csv_escape("=SUM(A1:A2)"), "'=SUM(A1:A2)");
+        assert_eq!(csv::csv_escape("+1+1"), "'+1+1");
+        assert_eq!(csv::csv_escape("@cmd"), "'@cmd");
+        assert_eq!(csv::csv_escape("-cmd"), "'-cmd");
+        assert_eq!(csv::csv_escape("-12.5"), "-12.5");
     }
 
     #[test]

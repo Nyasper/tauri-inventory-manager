@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Migrated the admin deletion password to salted Argon2id hashes (`argon2`) with transparent in-place upgrade from legacy plaintext passwords and constant-time comparison, and refactored `save_settings_db` into a shared upsert helper.
 - Redesigned the full desktop interface (**Nova**) across both Light and Dark themes and all 7 accent palettes, adding a layered elevation token system, guaranteed dark-mode accent button contrast (`--primary-foreground`), high-contrast dual-theme SVG text cursors, soft semantic stock and movement badges, tabular numerals, a tabbed Settings modal with visual theme previews, unified filter chips, elevated `DataTable` cards, top-bar Dashboard quick actions, and crisp 1:1 SVG rendering.
 - Split the monolithic Rust `inventory.rs` module into focused submodules (`inventory/{mod,db,products,catalog,movements,settings,backup,tests}.rs`) with no API changes.
 - Added a partial SQLite index (`movements_empty_search`) on `movements(id) WHERE search_text = ''` to avoid full-table scans on startup once historical rows are indexed.
@@ -27,6 +28,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Neutralized CSV formula injection (`=`, `+`, `@`, non-numeric `-`) in `csv_escape`, blocked exports and backups from overwriting the live database or its `-wal`/`-shm`/`pre-restore-backup.db` sidecars, used unique temp suffixes, and released the `DbState` read lock before rendering/writing export files on a blocking thread.
+- Replaced the hand-rolled supplier contacts JSON parser in `export/datasets.rs` with `serde_json`, fixed empty `reason` shadowing `notes` in movement exports, normalized blank `reason`/`notes` on movement creation, distinguished `stock_limit_exceeded` from `insufficient_stock`, refreshed `products.updated_at` on archive/restore, and repaired mismatched `base_presentation_id` rows during database sanitization.
 - Fixed broken 2-column CSS grids in `AdminPasswordModal`, `DeleteMovementsModal`, and `SettingsModal` caused by multi-root form primitives, and added consistent modal footers with Cancel actions.
 - Scoped `.field`, `.filter-grid`, and `.pagination` to the movements view to fix a global CSS collision in `EditMovementSupplierModal`, and prevented long labels in `SearchableSelect` from overlapping the clear (`×`) button.
 - Keyed modal close guards by modal ID in `modalService` with an in-flight lock on `requestClose()` to eliminate guard desync during fade-out transitions and duplicate confirm dialogs; updated `Modal` focus handling to skip disabled inputs and include `<summary>` elements in the Tab trap; bound `CategoryEditor`'s saving state and draft dirty check in `SettingsModal`.
