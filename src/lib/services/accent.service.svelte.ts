@@ -10,7 +10,12 @@ interface Accent {
 export const ACCENTS: Accent[] = [
   { id: "blue", label: "Azul", light: { primary: "#2563eb" }, dark: { primary: "#3b82f6" } },
   { id: "violet", label: "Violeta", light: { primary: "#7c3aed" }, dark: { primary: "#8b5cf6" } },
-  { id: "emerald", label: "Esmeralda", light: { primary: "#059669" }, dark: { primary: "#10b981" } },
+  {
+    id: "emerald",
+    label: "Esmeralda",
+    light: { primary: "#059669" },
+    dark: { primary: "#10b981" },
+  },
   { id: "amber", label: "Ámbar", light: { primary: "#d97706" }, dark: { primary: "#f59e0b" } },
   { id: "rose", label: "Rosa", light: { primary: "#e11d48" }, dark: { primary: "#f43f5e" } },
   { id: "teal", label: "Teal", light: { primary: "#0d9488" }, dark: { primary: "#14b8a6" } },

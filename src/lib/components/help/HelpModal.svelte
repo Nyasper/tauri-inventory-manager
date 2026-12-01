@@ -6,6 +6,7 @@
   import StockBadge from "#lib/components/ui/StockBadge.svelte";
   import SearchInput from "#lib/components/ui/SearchInput.svelte";
   import { modalService } from "#lib/services/modal.service.svelte.js";
+  import { getAppVersion } from "#lib/services/version.js";
   import { normalizeSearch } from "#lib/utils/search.js";
   import {
     searchHelpEntries,
@@ -49,6 +50,8 @@
   ];
 
   let { shortcuts = [] }: { shortcuts?: Shortcut[] } = $props();
+
+  const appVersion = getAppVersion();
 
   let activeSection = $state<SectionId>("general");
   let searchQuery = $state("");
@@ -138,6 +141,12 @@
           <p class="nav-empty">Sin resultados para «{searchQuery.trim()}».</p>
         {/each}
       </div>
+
+      {#await appVersion then version}
+        {#if version}
+          <p class="help-version">Gestor de Inventario v{version}</p>
+        {/if}
+      {/await}
     </nav>
 
     <!-- Área de contenido de la sección activa -->
@@ -883,6 +892,15 @@
     font-size: 0.8125rem;
     color: var(--text-muted);
     padding: 0.5rem 0.625rem;
+  }
+
+  .help-version {
+    padding: 0.625rem 0.625rem 0;
+    border-top: 1px solid var(--border);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
   }
 
   .nav-tab {

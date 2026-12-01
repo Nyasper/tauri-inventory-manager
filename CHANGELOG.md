@@ -6,8 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-11-30
+
 ### Added
 
+- Displayed the current application version in the Help manual sidebar (`HelpModal`), matching Settings.
 - Added a frontend unit test suite (`bun test` / `bun run test`) covering numeric quantity parsing, accent-insensitive search normalization, stock threshold resolution, date/number formatting, and help search, and wired it into both CI and Release workflows.
 - Unified tabular export engine (`src-tauri/src/export/`) supporting both CSV (RFC 4180 + UTF-8 BOM for Excel) and paginated A4 landscape PDF reports with atomic writes across products, suppliers, and filtered movements (`export_products`, `export_suppliers`, `export_movements`), exposed through a reusable `ExportMenu` dropdown button.
 - "Limpiar filtros" button and inverted date-range warning (`Desde > Hasta`) in the movements view, plus "Limpiar filtros" in the products view and a reusable `SearchInput` with a clear (`×`) button and `Escape`-to-clear across products, movements, suppliers (`DataTable`), and the help manual.
